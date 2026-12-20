@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  tables,
   backgrounds,
   shapes,
   library,
@@ -94,7 +95,13 @@ export default function Studio({ home }: { home: () => void }) {
         </div>
       )}
       <div className="workspace">
-        <section className="canvas">
+        <section
+          className="canvas"
+          style={{ backgroundImage: tables[card.table][1] }}
+          onPointerDown={(e) => {
+            if (!(e.target as Element).closest(".piece")) select(-1);
+          }}
+        >
           <Stage
             card={card}
             active={active}
@@ -106,7 +113,10 @@ export default function Studio({ home }: { home: () => void }) {
           <h2>Christmas studio</h2>
           <p>Drag a cutout to position it.</p>
           {current && (
-            <fieldset>
+            <fieldset className="inspector">
+              <button aria-label="Done editing" onClick={() => select(-1)}>
+                Done
+              </button>
               <label>
                 Size
                 <input
@@ -136,7 +146,7 @@ export default function Studio({ home }: { home: () => void }) {
                     select(-1);
                   }}
                 >
-                  Remove
+                  Delete
                 </button>
                 <a
                   download={
@@ -149,7 +159,20 @@ export default function Studio({ home }: { home: () => void }) {
               </div>
             </fieldset>
           )}
-          <label>Background</label>
+          <label>Tabletop · {tables[card.table][0]}</label>
+          <div className="row">
+            {tables.map(([label, paint], i) => (
+              <button
+                key={label}
+                title={label}
+                aria-label={label + " tabletop"}
+                aria-pressed={card.table === i}
+                style={{ backgroundImage: paint }}
+                onClick={() => update({ table: i })}
+              />
+            ))}
+          </div>
+          <label>Card background</label>
           <div className="row">
             {backgrounds.map((bg, i) => (
               <button
@@ -173,6 +196,19 @@ export default function Studio({ home }: { home: () => void }) {
               </button>
             ))}
           </div>
+          <label>Sticker layers</label>
+          <select
+            aria-label="Select sticker"
+            value={active}
+            onChange={(e) => select(+e.target.value)}
+          >
+            <option value="-1">Choose a layer</option>
+            {card.items.map((i, n) => (
+              <option key={n} value={n}>
+                {n + 1} · {library[i.src] ? i.src : "Photo"}
+              </option>
+            ))}
+          </select>
           <label>Paper cutouts</label>
           <div className="row">
             {Object.entries(library).map(([name, src]) => (

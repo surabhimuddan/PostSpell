@@ -447,3 +447,189 @@ footer {
   width: 64%;
   left: 18%;
 }
+.canvas,
+.viewer {
+  background-size: cover;
+  background-position: center;
+}
+.canvas {
+  container-type: size;
+}
+.canvas .paper {
+  width: min(92cqw, 135cqh);
+}
+.paper,
+.cover {
+  aspect-ratio: 1.55;
+}
+.paper h3 {
+  font-size: 5cqw;
+  top: 24%;
+}
+.paper footer {
+  font-size: 3cqw;
+  bottom: 5%;
+  padding: 0.7cqw;
+}
+.piece img {
+  aspect-ratio: 1.4;
+  object-fit: contain;
+}
+.piece.selected {
+  outline: 2px dashed #ffdf84;
+  background: #ffffff22;
+  z-index: 5;
+}
+.inspector {
+  position: sticky;
+  top: -26px;
+  background: #172d51;
+  border: 1px solid #d4b97f;
+  border-radius: 15px;
+  padding: 10px;
+  z-index: 8;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.inspector label {
+  margin: 0;
+  min-width: 0;
+}
+.inspector input {
+  padding: 0;
+  height: 28px;
+  margin: 0;
+}
+.inspector .row {
+  grid-column: 1/-1;
+  padding-right: 56px;
+}
+.inspector > button {
+  position: absolute;
+  bottom: 20px;
+  right: 14px;
+}
+.inspector .row button {
+  background: #923142;
+}
+aside select {
+  width: 100%;
+  background: #223252;
+  padding: 10px;
+  border-radius: 9px;
+}
+.book {
+  position: relative;
+  transform: translateY(-12%) rotateX(5deg);
+  margin: 10vh auto 17vh;
+}
+.viewport {
+  perspective: 2200px;
+}
+.lower {
+  position: absolute;
+  top: 100%;
+  width: 100%;
+  height: 68%;
+  transform-origin: top;
+  transform: rotateX(62deg);
+  background: linear-gradient(#4e0817, #a71f35 36%, #781126);
+  border: 5px double #fbd08a;
+  box-shadow:
+    0 15px #431121,
+    0 30px 40px #0008;
+  display: grid;
+  align-content: center;
+  text-align: center;
+  container-type: inline-size;
+  color: #ffe3aa;
+  padding: 0 7%;
+  overflow-wrap: anywhere;
+}
+.lower strong {
+  font: 600 italic 6cqw/1 var(--serif);
+}
+.lower span {
+  font-size: 3cqw;
+}
+.book footer,
+.book h3 {
+  visibility: hidden;
+}
+.drape {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 27%;
+  background: repeating-linear-gradient(
+    98deg,
+    #510316,
+    #ba233c 12%,
+    #610217 21%
+  );
+  clip-path: polygon(0 0, 100% 0, 79% 19%, 48% 35%, 26% 49%, 45% 94%, 0 100%);
+  pointer-events: none;
+}
+.rightWing {
+  right: 0;
+  left: auto;
+  scale: -1 1;
+}
+.paper:not(.shape0) .drape {
+  clip-path: polygon(0 40%, 72% 10%, 32% 51%, 52% 78%, 0 71%);
+}
+.shape2 .drape {
+  display: none;
+}
+.cover {
+  width: min(88vw, 110svh);
+  background:
+    linear-gradient(#050c34aa, #18072c99),
+    url(/night.png) center/cover;
+  outline: 4px double #efc775;
+  outline-offset: -16px;
+  transform: rotateX(29deg) rotateZ(-5deg);
+  box-shadow:
+    0 6px #801e35,
+    0 11px #ffe4a1,
+    0 18px #370e24,
+    0 48px 52px #0008;
+}
+@media (max-width: 720px) {
+  .canvas {
+    height: min(70vw, 41svh);
+  }
+  .inspector {
+    top: -16px;
+  }
+  .book {
+    transform: translateY(-14%) rotateX(6deg);
+  }
+  .lower {
+    height: 88%;
+    transform: rotateX(53deg);
+  }
+  .cover {
+    font-size: 8vw;
+  }
+}
+.lower strong {
+  font-size: 7cqw;
+}
+.lower span {
+  font-size: 4cqw;
+}
+@media (max-width: 720px) {
+  .lower strong {
+    font-size: 8cqw;
+  }
+  .lower span {
+    font-size: 5cqw;
+  }
+}
+.book .paper {
+  backface-visibility: hidden;
+}
+.tools {
+  z-index: 9;
+}

@@ -24,6 +24,13 @@ export const backgrounds = [
   "linear-gradient(#55102b,#bc4942)",
   "linear-gradient(#765799,#f1bda5)",
 ];
+export const tables = [
+  ["Walnut", "radial-gradient(ellipse,#ffda901a,#17090499),url(/walnut.svg)"],
+  ["Midnight", "radial-gradient(#344978,#060e26)"],
+  ["Pine", "radial-gradient(#397069,#051f20)"],
+  ["Rose", "radial-gradient(#ffdfd5,#ad7976)"],
+  ["Starry", "linear-gradient(#0005,#0008),url(/night.png)"],
+];
 export const shapes = ["Rectangle", "Arch", "Oval"];
 export const piece = (src: string, x = 50, y = 55, size = 22) => ({
   src,
@@ -33,6 +40,7 @@ export const piece = (src: string, x = 50, y = 55, size = 22) => ({
   angle: 0,
 });
 export const sample = {
+  table: 0,
   background: 0,
   shape: 1,
   note: "Merry Christmas!",
@@ -61,6 +69,7 @@ export function readCard(): Card | false | null {
       LZ.decompressFromEncodedURIComponent(location.hash.slice(6)),
     );
     if (
+      !tables[(c.table ??= 0)] ||
       !backgrounds[c.background] ||
       !shapes[c.shape] ||
       typeof c.note !== "string" ||

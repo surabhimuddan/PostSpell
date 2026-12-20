@@ -1,6 +1,6 @@
 import { useState, useRef, useLayoutEffect } from "react";
 import gsap from "gsap";
-import { backgrounds, source, type Card } from "./card";
+import { tables, backgrounds, source, type Card } from "./card";
 import { Minus, Plus, RotateCcw, X } from "lucide-react";
 export function Stage({
   card,
@@ -13,11 +13,14 @@ export function Stage({
   select?: (n: number) => void;
   move?: (index: number, x: number, y: number) => void;
 }) {
+  const offset = useRef({ x: 0, y: 0 });
   return (
     <div
       className={"paper shape" + card.shape}
       style={{ backgroundImage: backgrounds[card.background] }}
     >
+      <div className="drape leftWing" />
+      <div className="drape rightWing" />
       <h3>{card.note}</h3>
       <footer>{card.from}</footer>
       {card.items.map((item, index) => (
@@ -33,6 +36,11 @@ export function Stage({
           onPointerDown={(e) => {
             if (select) {
               e.currentTarget.setPointerCapture(e.pointerId);
+              const rect = e.currentTarget.getBoundingClientRect();
+              offset.current = {
+                x: e.clientX - rect.left - rect.width / 2,
+                y: e.clientY - rect.top - rect.height / 2,
+              };
               select(index);
             }
           }}
@@ -44,8 +52,8 @@ export function Stage({
               Math.max(5, Math.min(95, value * 100));
             move(
               index,
-              percent((e.clientX - box.left) / box.width),
-              percent((e.clientY - box.top) / box.height),
+              percent((e.clientX - offset.current.x - box.left) / box.width),
+              percent((e.clientY - offset.current.y - box.top) / box.height),
             );
           }}
         >
@@ -80,28 +88,32 @@ export default function Viewer({
       gsap
         .timeline()
         .from(".paper", {
-          rotateX: -88,
+          rotateX: -105,
           transformOrigin: "bottom",
           duration: 1,
         })
         .from(
           ".piece",
           {
-            rotateX: 90,
+            rotateX: -90,
             z: 0,
             transformOrigin: "bottom",
-            stagger: 0.045,
+            stagger: { amount: 0.45 },
             duration: 0.72,
             ease: "back.out(1.5)",
           },
           0.45,
         )
-        .from("h3,footer", { opacity: 0, duration: 0.5 }, 0.95);
+        .from(".lower strong,.lower span", { opacity: 0, duration: 0.5 }, 0.95);
     }, root);
     return () => ctx.revert();
   }, [open]);
   return (
-    <div ref={root} className="viewer">
+    <div
+      ref={root}
+      className="viewer"
+      style={{ backgroundImage: tables[card.table][1] }}
+    >
       {close && (
         <button className="exit" onClick={close}>
           <X /> Back
@@ -111,8 +123,12 @@ export default function Viewer({
         {open ? (
           <div
             className="book"
-            style={{ width: "min(" + 82 * zoom + "vw," + 52 * zoom + "svh)" }}
+            style={{ width: "min(" + 94 * zoom + "vw," + 95 * zoom + "svh)" }}
           >
+            <div className="lower">
+              <strong>{card.note}</strong>
+              <span>{card.from}</span>
+            </div>
             <Stage card={card} />
           </div>
         ) : (
