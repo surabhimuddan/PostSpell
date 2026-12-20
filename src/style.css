@@ -847,3 +847,240 @@ aside summary {
     width: 21vw;
   }
 }
+.designer {
+  margin: 13px 0;
+  padding: 15px;
+  border: 1px solid #e4bc755e;
+  border-radius: 16px;
+  background: linear-gradient(130deg, #292c53, #101633);
+}
+.designer > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.designer strong {
+  font: 600 25px var(--serif);
+  color: var(--gold);
+}
+.designer span,
+.designer p,
+.designer summary,
+.fresh {
+  font-size: 12px;
+}
+.designer textarea {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid #f4d89144;
+  background: #080e23;
+  border-radius: 10px;
+  padding: 10px;
+  margin: 12px 0;
+  font-size: 14px;
+}
+.designer .gold {
+  padding: 9px 15px;
+  font-size: 14px;
+}
+.designer p,
+.fresh {
+  margin-top: 10px;
+}
+.designer details button {
+  display: block;
+  font-size: 13px;
+  text-align: left;
+  padding: 7px 0;
+}
+.designer button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+aside:has(.inspector) .designer {
+  display: none;
+}
+aside:has(.inspector) h2 {
+  display: none;
+}
+aside .row button img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.canvas,
+.viewer {
+  background-position: center;
+  background-size: 100% 100%;
+}
+.hinge {
+  position: absolute;
+  inset: 0;
+  transform-origin: bottom;
+  transform-style: preserve-3d;
+}
+.hinge .lower {
+  transform: rotateX(180deg);
+  backface-visibility: hidden;
+  height: 77%;
+  background:
+    linear-gradient(#07020a95, transparent 25%, #ffffff12 60%, #0003),
+    var(--ink);
+}
+.viewer .cover {
+  transform: translateZ(1px);
+  gap: 2%;
+  background:
+    linear-gradient(#030f3100, #02153577 55%, #0002),
+    url(/theatre.png) center/cover;
+}
+.viewer .cover:disabled {
+  pointer-events: none;
+}
+.cover .wax {
+  width: 10cqw;
+  height: 10cqw;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(at 36% 24%, #ee6045, #a20e1c 55%, #480719);
+  font-size: 5cqw;
+  border-radius: 49% 45% 50% 42%;
+  border: 4px double #ec7457;
+  box-shadow:
+    0 6px 10px #0008,
+    inset 0 0 0 3px #6a081896;
+}
+.cover b {
+  font-size: 7.5cqw;
+}
+.fan {
+  position: absolute;
+  width: 51%;
+  height: 23%;
+  left: 24.5%;
+  bottom: 99%;
+  border-radius: 50% 50% 0 0/100% 100% 0 0;
+  background: repeating-conic-gradient(
+    from -90deg at bottom,
+    #b57b39 0deg,
+    #fff1b4 5deg,
+    var(--ink) 6deg 11deg,
+    #391328 12deg
+  );
+  box-shadow: 0 -2px 0 #ffe29c;
+}
+.crest {
+  z-index: 1;
+}
+.leaf {
+  background:
+    linear-gradient(90deg, #0006, #ffe7a412 30%, #0003),
+    radial-gradient(ellipse, transparent 55%, #100923aa), var(--ink);
+  box-shadow: inset 0 0 24px #09020a87;
+}
+.book .piece img {
+  filter: drop-shadow(2px 6px 3px #02061877);
+  transform-origin: bottom;
+}
+.book .piece:not(:first-of-type) img {
+  animation-duration: 5s;
+}
+.book .piece:hover img {
+  filter: drop-shadow(0 0 12px #ffd170);
+}
+.book {
+  margin: 14svh auto 20svh;
+  transform: translateY(-6%) rotateX(2deg);
+}
+.tools {
+  border: 1px solid #ffe59655;
+}
+.comets {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.comets span {
+  position: absolute;
+  top: 3%;
+  left: 75%;
+  height: 1px;
+  width: 15vw;
+  background: linear-gradient(90deg, #fff8b5, transparent);
+  animation: shoot 9s linear infinite;
+  opacity: 0;
+}
+.comets span:nth-child(2) {
+  left: 40%;
+  animation-delay: 3s;
+}
+.comets span:nth-child(3) {
+  left: 90%;
+  animation-delay: 6s;
+}
+@keyframes shoot {
+  0% {
+    transform: rotate(-32deg);
+    opacity: 0;
+  }
+  3% {
+    opacity: 1;
+  }
+  13%,
+  100% {
+    transform: translate(-40vw, 25vw) rotate(-32deg);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero > * {
+    animation: lift 0.95s backwards;
+  }
+  .hero h1 {
+    animation-delay: 0.14s;
+  }
+  .hero p {
+    animation-delay: 0.28s;
+  }
+  .hero .actions {
+    animation-delay: 0.42s;
+  }
+}
+@keyframes lift {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+    filter: blur(6px);
+  }
+}
+@media (max-width: 720px) {
+  .canvas,
+  .viewer {
+    background-size: cover;
+  }
+  .hinge .lower {
+    height: 96%;
+  }
+  .designer {
+    margin-top: 5px;
+  }
+}
+.glint {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+  color: #ffdf86;
+  text-shadow: 0 0 8px #ffb444;
+}
+.viewer .tools {
+  bottom: 6px;
+}
+.canvas .paper h3 {
+  top: 22%;
+  font-size: 4.2cqw;
+}
+.viewer .cover:not(:disabled):hover .wax {
+  filter: brightness(1.25);
+}

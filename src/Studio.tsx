@@ -1,4 +1,5 @@
-import { useState } from "react";
+import Designer from "./Designer";
+import { useState, useEffect, useRef } from "react";
 import {
   tables,
   backgrounds,
@@ -14,11 +15,36 @@ import {
 import Viewer, { Stage, bindings } from "./Viewer";
 import { Eye, Send, ArrowLeft } from "lucide-react";
 export default function Studio({ home }: { home: () => void }) {
-  const [card, set] = useState<Card>(sample),
+  const [draft] = useState(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem("postspell-draft") || "null");
+    } catch {
+      return null;
+    }
+  });
+  const [used, count] = useState<number>(draft?.used ?? 0);
+  const [card, set] = useState<Card>(draft?.card ?? sample),
     [active, select] = useState(-1),
     [preview, play] = useState(false),
     [url, share] = useState(""),
     [status, say] = useState("");
+  const latest = useRef(card);
+  latest.current = card;
+  useEffect(() => {
+    try {
+      sessionStorage.setItem("postspell-draft", JSON.stringify({ card, used }));
+    } catch {
+      say("Draft too large for this tab. Keep it open while editing.");
+    }
+  }, [card, used]);
+  function apply(next: Card, charge: boolean) {
+    if (latest.current !== card || (used >= 5 && charge)) return;
+    set(next);
+    select(-1);
+    share("");
+    say("");
+    if (charge) count((n) => n + 1);
+  }
   function update(change: Partial<Card>) {
     set((c) => ({ ...c, ...change }));
     share("");
@@ -111,6 +137,15 @@ export default function Studio({ home }: { home: () => void }) {
         </section>
         <aside>
           <h2>Christmas studio</h2>
+          <Designer
+            card={card}
+            used={used}
+            apply={apply}
+            reset={() => {
+              apply(structuredClone(sample), false);
+              count(0);
+            }}
+          />
           <p>Drag a cutout to position it.</p>
           {current && (
             <fieldset className="inspector">
@@ -159,7 +194,7 @@ export default function Studio({ home }: { home: () => void }) {
                 </button>
                 <a
                   download={
-                    library[current.src] ? current.src + ".svg" : "photo.webp"
+                    library[current.src] ? current.src + ".png" : "photo.webp"
                   }
                   href={source(current.src)}
                 >
@@ -168,7 +203,7 @@ export default function Studio({ home }: { home: () => void }) {
               </div>
             </fieldset>
           )}
-          <details open>
+          <details>
             <summary>Opening & surprises</summary>
             <label>
               Cover inscription

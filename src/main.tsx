@@ -7,7 +7,6 @@ import {
   Play,
   X,
   Snowflake,
-  Pause,
   ChevronDown,
 } from "lucide-react";
 import "@fontsource/cormorant-garamond/latin-600.css";
@@ -22,9 +21,6 @@ const received = readCard();
 function App() {
   const [page, set] = useState(location.hash === "#studio" ? "studio" : "home");
   const [panel, show] = useState("");
-  const [still, pause] = useState(
-    matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
   function go(next: string) {
     show("");
     set(next);
@@ -40,7 +36,12 @@ function App() {
   if (page === "studio") return <Studio home={() => go("home")} />;
   if (page === "demo") return <Viewer card={sample} close={() => go("home")} />;
   return (
-    <main className={still ? "still" : ""}>
+    <main>
+      <div className="comets">
+        <span />
+        <span />
+        <span />
+      </div>
       <div className="sky" />
       <div className="stars">
         {Array.from({ length: 54 }, (_, i) => (
@@ -96,13 +97,7 @@ function App() {
           </button>
         </div>
       </section>
-      <button
-        className="motion"
-        aria-label={still ? "Play animation" : "Pause animation"}
-        onClick={() => pause(!still)}
-      >
-        {still ? <Play /> : <Pause />}
-      </button>
+
       {panel && (
         <div className="overlay" onClick={() => show("")}>
           <article onClick={(e) => e.stopPropagation()}>

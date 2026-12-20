@@ -36,6 +36,23 @@ export function Stage({
           tabIndex={reveal ? 0 : undefined}
           onClick={(e) => {
             if (reveal) {
+              if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                for (let n = 0; n < 10; n++) {
+                  const mote = document.createElement("span");
+                  mote.className = "glint";
+                  mote.textContent = "✦";
+                  e.currentTarget.appendChild(mote);
+                  const a = (n * Math.PI) / 5;
+                  gsap.to(mote, {
+                    x: Math.cos(a) * 70,
+                    y: Math.sin(a) * 65,
+                    opacity: 0,
+                    rotation: 120,
+                    duration: 0.7,
+                    onComplete: () => mote.remove(),
+                  });
+                }
+              }
               gsap.fromTo(
                 e.currentTarget.querySelector("img"),
                 { scale: 1.25 },
@@ -141,7 +158,8 @@ export default function Viewer({
       });
       timeline.current = tl;
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        tl.to(".cover", { autoAlpha: 0, duration: 0.25 })
+        tl.set(".hinge", { rotationX: -118 })
+          .set(".cover", { autoAlpha: 0 })
           .set(".gate", { autoAlpha: 0 })
           .from(".book", { opacity: 0, duration: 0.25 });
         return;
@@ -151,25 +169,19 @@ export default function Viewer({
         { rotationX: 31, rotationZ: -5, yPercent: 12, duration: 1.45 },
         0,
       )
-        .to(
-          ".cover",
-          { rotationX: -148, transformOrigin: "50% 0%", duration: 1.45 },
-          0,
-        )
-        .to(".cover", { autoAlpha: 0, duration: 0.22 }, 0.74)
-        .from(".lower", { rotationX: 176, duration: 1.2 }, 0.62)
+        .to(".hinge", { rotationX: -118, duration: 1.9 }, 0.16)
         .from(
           ".rig",
-          { rotationX: -78, transformOrigin: "bottom", duration: 1.25 },
-          0.66,
+          { rotationX: -24, transformOrigin: "bottom", duration: 1.5 },
+          0.28,
         )
-        .to(".west", { rotationY: -109, duration: 1.35 }, 1.52)
-        .to(".east", { rotationY: 109, duration: 1.35 }, 1.52)
-        .to(".west .fold", { rotationY: 166, duration: 1.15 }, 1.8)
-        .to(".east .fold", { rotationY: -166, duration: 1.15 }, 1.8)
-        .to(".gate", { autoAlpha: 0, duration: 0.48 }, 2.58)
+        .to(".west", { rotationY: -81, duration: 1.35 }, 1.52)
+        .to(".east", { rotationY: 81, duration: 1.35 }, 1.52)
+        .to(".west .fold", { rotationY: 162, duration: 1.15 }, 1.8)
+        .to(".east .fold", { rotationY: -162, duration: 1.15 }, 1.8)
+
         .from(
-          ".crest",
+          ".crest,.fan",
           { rotationX: 178, transformOrigin: "bottom", duration: 0.92 },
           2.24,
         )
@@ -188,7 +200,7 @@ export default function Viewer({
         )
         .from(".lower strong,.lower span", { opacity: 0, duration: 0.7 }, 3.1)
         .from(".weather", { opacity: 0, duration: 1 }, 3);
-      tl.from(".rig,.lower", { autoAlpha: 0, duration: 0.25 }, 0.53);
+      tl.from(".rig", { autoAlpha: 0, duration: 0.12 }, 0.25);
       tl.timeScale(card.speed);
     }, root);
     return () => ctx.revert();
@@ -216,22 +228,45 @@ export default function Viewer({
       <div className="viewport">
         <div
           className="book"
+          onPointerMove={(e) => {
+            if (
+              progress !== 1 ||
+              e.pointerType !== "mouse" ||
+              matchMedia("(prefers-reduced-motion:reduce)").matches
+            )
+              return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            const dx = (e.clientX - rect.left) / rect.width - 0.5;
+            gsap.to(e.currentTarget, {
+              rotationY: dx * 12,
+              duration: 0.45,
+              overwrite: "auto",
+            });
+          }}
+          onPointerLeave={(e) => {
+            if (progress === 1)
+              gsap.to(e.currentTarget, { rotationY: 0, duration: 0.5 });
+          }}
           style={{ width: "min(" + 92 * zoom + "vw," + 88 * zoom + "svh)" }}
         >
-          <div className="lower">
-            <strong>{card.note}</strong>
-            <span>{card.from}</span>
-          </div>
           <div className="rig">
+            <div className="fan" />
             <div className="crest">✦　❄　✦</div>
             <Stage card={card} reveal={progress === 1 ? reveal : undefined} />
             <Gates />
           </div>
-          <button className="cover" disabled={progress > 0} onClick={play}>
-            <span>✦　 P O S T S P E L L　 ✦</span>
-            <b>{card.title || "For you"}</b>
-            <small>Tap to unfold</small>
-          </button>
+          <div className="hinge">
+            <div className="lower">
+              <strong>{card.note}</strong>
+              <span>{card.from}</span>
+            </div>
+            <button className="cover" disabled={progress > 0} onClick={play}>
+              <span>✦　 P O S T S P E L L　 ✦</span>
+              <b>{card.title || "For you"}</b>
+              <span className="wax">✦</span>
+              <small>Tap to unfold</small>
+            </button>
+          </div>
         </div>
       </div>
       <div className={"weather w" + card.weather}>
