@@ -288,7 +288,9 @@ function App() {
           </p>
         </Reveal>
         <Reveal className="art">
-          <Tunnel card={templates[2].card} />
+          <Tunnel
+            card={templates.find((t) => t.name === "Snowy pines")!.card}
+          />
         </Reveal>
       </section>
 

@@ -121,6 +121,191 @@ export const blank = (shape = 0): Card => ({
 
 export const templates: { name: string; occasion: string; card: Card }[] = [
   {
+    name: "Merry & minimal",
+    occasion: "Christmas",
+    card: {
+      ...base,
+      shape: 0,
+      bg: "c",
+      bgA: "#f3e3dc",
+      window: 4,
+      paper: "#fbf6f1",
+      ink: "#7d1d2c",
+      weather: 1,
+      table: 1,
+      title: "merry & bright",
+      inside:
+        "Hi love,\n\nWishing you slow mornings, warm lights and a December that feels like a deep breath.\n\nxx",
+      items: [
+        layer("sticker", "dd:sparkles", 26, 30, 12, {
+          depth: 0,
+          tint: "#c9a24a",
+        }),
+        layer("sticker", "wc:christmas-tree", 50, 58, 34, { depth: 1 }),
+        layer("gift", "stripe", 70, 76, 12, {
+          depth: 1,
+          secret: "Brunch on me, first weekend of January.",
+        }),
+        layer("sticker", "dd:star", 76, 24, 9, {
+          depth: 2,
+          tint: "#c9a24a",
+          angle: 12,
+        }),
+        text("merry\n& bright", 50, 15, 9, { font: 2, depth: 3 }),
+        layer("text", "you make the whole season softer ✶", 26, 84, 3.2, {
+          depth: 3,
+          font: 1,
+          frame: 1,
+          angle: -4,
+        }),
+      ],
+    },
+  },
+  {
+    name: "Golden hour",
+    occasion: "New Year",
+    card: {
+      ...base,
+      shape: 1,
+      bg: "g",
+      bgA: "#ffb38a",
+      bgB: "#3b2a6b",
+      window: 0,
+      paper: "#fffaf5",
+      ink: "#fffaf5",
+      weather: 3,
+      table: 4,
+      title: "new chapter",
+      inside:
+        "To you,\n\nHere's to softer days, louder laughs and every little win in between. Can't wait to see what you do this year.\n\nCheers,",
+      items: [
+        layer("sticker", "dd:fireworks", 18, 26, 18, { depth: 0 }),
+        layer("sticker", "dd:fireworks", 84, 20, 13, { depth: 0, angle: 20 }),
+        layer("sticker", "dd:clinking-glasses", 78, 66, 20, {
+          depth: 2,
+          angle: 8,
+        }),
+        layer("gift", "stripe", 22, 72, 11, {
+          depth: 1,
+          secret: "First adventure of the year: you pick, I drive.",
+        }),
+        text("NEW YEAR\nNEW CHAPTER", 48, 42, 7.5, { font: 3, depth: 3 }),
+        text("2027", 48, 68, 5, { font: 2, depth: 3 }),
+      ],
+    },
+  },
+  {
+    name: "It's your day",
+    occasion: "Birthday",
+    card: {
+      ...base,
+      shape: 2,
+      bg: "g",
+      bgA: "#ffd6a5",
+      bgB: "#ff8fab",
+      window: 0,
+      paper: "#fffaf5",
+      ink: "#2b211b",
+      weather: 3,
+      table: 1,
+      title: "it's your day",
+      inside:
+        "Happy birthday!\n\nAnother year of you being the best part of everyone's group chat. Have the sweetest day.\n\nLove,",
+      items: [
+        layer("sticker", "dd:balloon", 20, 26, 18, { depth: 0, angle: -8 }),
+        layer("sticker", "dd:balloon", 82, 22, 14, {
+          depth: 0,
+          angle: 10,
+          tint: "#7fa38f",
+        }),
+        layer("sticker", "wc:birthday-cake", 50, 66, 32, { depth: 1 }),
+        layer("sticker", "dd:party-popper", 80, 72, 16, {
+          depth: 2,
+          angle: -12,
+        }),
+        layer("gift", "dots", 22, 76, 12, {
+          depth: 2,
+          secret: "Concert tickets. Clear your Saturday!",
+        }),
+        text("it's your\nday", 50, 30, 9.5, { font: 0, depth: 3 }),
+      ],
+    },
+  },
+  {
+    name: "Soft love note",
+    occasion: "Love",
+    card: {
+      ...base,
+      shape: 0,
+      bg: "c",
+      bgA: "#e8c7c8",
+      window: 0,
+      paper: "#fffaf5",
+      ink: "#7d1d2c",
+      weather: 4,
+      table: 1,
+      title: "for my person",
+      inside:
+        "My person,\n\nThank you for the coffee runs, the playlists and every ordinary day that feels special with you.\n\nAlways,",
+      items: [
+        layer("sticker", "sb:tape-stripes", 50, 7, 36, {
+          depth: 3,
+          angle: -2,
+          tint: "#c4453c",
+        }),
+        layer("sticker", "dd:love-letter", 70, 64, 26, { depth: 1, angle: 8 }),
+        layer("sticker", "wc:rose", 24, 70, 20, { depth: 2, angle: -10 }),
+        layer("gift", "berry", 50, 82, 11, {
+          depth: 1,
+          secret: "Dinner at our spot. Friday. Wear the nice shoes.",
+        }),
+        text("for my\nperson", 50, 26, 10, { font: 2, depth: 3 }),
+        layer("text", "p.s. there's something hidden in here…", 32, 48, 3.2, {
+          depth: 2,
+          font: 1,
+          frame: 1,
+          angle: -5,
+        }),
+      ],
+    },
+  },
+  {
+    name: "Sage thank you",
+    occasion: "Thank you",
+    card: {
+      ...base,
+      shape: 1,
+      bg: "c",
+      bgA: "#b9c4ad",
+      window: 0,
+      paper: "#f6eedf",
+      ink: "#24362e",
+      weather: 0,
+      table: 1,
+      title: "thank you",
+      inside:
+        "Thank you,\n\nfor showing up, for the little things and the big ones. It meant more than you know.\n\nWith gratitude,",
+      items: [
+        layer("sticker", "wc:bouquet", 24, 56, 34, { depth: 1, angle: -6 }),
+        layer("sticker", "sb:stamp-heart", 84, 22, 14, { depth: 2, angle: 8 }),
+        text("thank you", 62, 40, 10, { font: 2, depth: 3 }),
+        layer(
+          "text",
+          "you made the hard weeks easier. coffee's on me ☕",
+          64,
+          70,
+          3.2,
+          {
+            depth: 2,
+            font: 1,
+            frame: 1,
+            angle: 3,
+          },
+        ),
+      ],
+    },
+  },
+  {
     name: "Christmas theatre",
     occasion: "Christmas",
     card: {
@@ -329,7 +514,9 @@ export const templates: { name: string; occasion: string; card: Card }[] = [
   { name: "Blank postcard", occasion: "Blank", card: blank(1) },
   { name: "Blank square", occasion: "Blank", card: blank(2) },
 ];
-export const sample = templates[0].card;
+export const sample = templates.find(
+  (t) => t.name === "Christmas theatre",
+)!.card;
 
 /* ───────── Backdrop CSS ───────── */
 export function backdrop(
@@ -431,7 +618,9 @@ function valid(c: Card) {
           (i.kind === "gift" &&
             wraps.some((w) => w.id === i.src) &&
             str(i.secret ?? "", 200)) ||
-          (i.kind === "text" && str(i.src, 80) && fonts[i.font ?? 0])),
+          (i.kind === "text" &&
+            str(i.src, i.frame === 1 ? 200 : 80) &&
+            fonts[i.font ?? 0])),
     )
   );
 }
