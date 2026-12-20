@@ -25,3 +25,5 @@ The URL fragment contains the greeting, signature and layout. Anyone with the li
 
 ![Home](docs/home.jpg)
 ![Example card with an extra star](docs/card.jpg)
+
+[Open PostSpell](https://post-spell.vercel.app/)
