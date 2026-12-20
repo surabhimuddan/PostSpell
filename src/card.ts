@@ -20,6 +20,40 @@ export const tables = [
   ["Starry", "linear-gradient(#0005,#0008),url(/night.png)"],
 ];
 export const shapes = ["Rectangle", "Arch", "Oval"];
+export const backgroundNames = [
+  "Village",
+  "Forest",
+  "Velvet",
+  "Dusk",
+  "Theatre",
+];
+export const themes = [
+  {
+    name: "Cozy Hearth",
+    blurb: "Walnut desk, garnet binding, slow snowfall",
+    style: { table: 0, background: 4, color: 0, weather: 1, speed: 0.65 },
+  },
+  {
+    name: "Starlit Dream",
+    blurb: "Painted sky, sapphire ink, fireflies",
+    style: { table: 4, background: 0, color: 2, weather: 2, speed: 1 },
+  },
+  {
+    name: "Frostbite",
+    blurb: "Midnight table, icy village, snow",
+    style: { table: 1, background: 0, color: 2, weather: 1, speed: 1 },
+  },
+  {
+    name: "Wild Woods",
+    blurb: "Pine table, forest glow, peacock ink",
+    style: { table: 2, background: 1, color: 1, weather: 2, speed: 1 },
+  },
+  {
+    name: "Sugarplum",
+    blurb: "Rose table, dusk sky, plum ribbon",
+    style: { table: 3, background: 3, color: 3, weather: 2, speed: 1.5 },
+  },
+];
 export const piece = (src: string, x = 50, y = 55, size = 22) => ({
   src,
   x,

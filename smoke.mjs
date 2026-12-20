@@ -1,7 +1,11 @@
 import { chromium } from "playwright-core";
 import { preview } from "vite";
 const server = await preview({ preview: { host: "127.0.0.1", port: 5180 } });
-const browser = await chromium.launch({ channel: "chrome" });
+const browser = await chromium.launch(
+  process.env.CHROME_PATH
+    ? { executablePath: process.env.CHROME_PATH }
+    : { channel: "chrome" },
+);
 try {
   for (const width of [1366, 390]) {
     const p = await browser.newPage({ viewport: { width, height: 840 } });
@@ -13,18 +17,19 @@ try {
     await p.screenshot({ path: width + ".local.jpg" });
     await p.click(".hero .gold");
     await p.click("[aria-label='Pine tabletop']");
-    await p.click("aside img[alt=Star]");
-    await p.click("aside img[alt=Star]");
-    await p.selectOption("aside select", "4");
+    await p.click(".rail >> text=Stickers");
+    await p.click(".tray img[alt=Star]");
+    await p.click(".tray img[alt=Star]");
+    await p.click(".layers li >> nth=1");
     await p.locator(".inspector input[type=range]").first().press("ArrowRight");
     await p.locator(".inspector input[type=range]").last().press("ArrowRight");
     await p.screenshot({ path: "editor" + width + ".local.jpg" });
-    await p.click("text=Delete");
+    await p.click("[aria-label='Delete cutout']");
     if ((await p.locator(".piece").count()) !== 5) throw Error("Delete failed");
     await p.click(".piece:last-child");
     await p.locator(".inspector input[type=range]").first().press("ArrowRight");
     await p.locator(".inspector input[type=range]").last().press("ArrowRight");
-    await p.click("text=Preview");
+    await p.click(".bar [aria-label=Preview]");
     await p.click(".cover");
     await p.waitForSelector(".tools");
     await p.waitForTimeout(1950);
@@ -41,7 +46,7 @@ try {
     await p.locator(".tools input").press("End");
     await p.waitForSelector(".surprise");
     await p.click(".exit");
-    await p.click("text=Share");
+    await p.click(".bar >> text=Share");
     await p.goto(await p.inputValue(".share input"));
     await p.emulateMedia({ reducedMotion: "reduce" });
     await p.reload();

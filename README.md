@@ -4,15 +4,17 @@ Make a Christmas scene in a flat editor and send a link that unfolds into a movi
 
 ## Try it locally
 
-Install Node 22.12+ and run `npm ci`, then `npm run dev`. Open the address Vite prints. Run `npm run build` for type checking and a production bundle. With Chrome installed, run `node smoke.mjs` after building to exercise sharing at two screen widths.
+Install Node 22.12+ and run `npm ci`, then `npm run dev`. Open the address Vite prints. Run `npm run build` for type checking and a production bundle. With Chrome installed, run `node smoke.mjs` (set `CHROME_PATH` to use another Chromium) after building to exercise sharing at two screen widths.
 
 ## How it works
 
 - `index.html` mounts React. `src/main.tsx` handles the home screen, menus, studio and recipient routes.
 - `src/card.ts` defines the scene, six illustrated paper cutouts, WebP conversion and compressed link format. Positions are percentages so the composition scales across devices.
-- `src/Studio.tsx` edits the scene using pointer events and offers individual cutout downloads.
+- `src/main.tsx` also renders the home page: a tilting 3D sample card, ribbon marquee, one-click "vibes" that open the studio pre-styled, and a sparkle cursor trail (off for reduced motion and touch).
+- `src/Studio.tsx` is a five-step editor (Scene, Stickers, Words, Opening, Magic) with a mobile tab bar. Select a cutout for a floating toolbar (size, rotate, layer order, duplicate, delete) and a panel for sliders and its hidden note. Stickers can be clicked or dragged onto the card. Undo/redo covers every manual edit.
+- Shortcuts with a cutout selected: arrows nudge (Shift for more), `+`/`-` size, `[`/`]` rotate, Ctrl+D duplicate, Delete remove, Esc deselect, Ctrl+Z / Ctrl+Shift+Z undo and redo.
 - `src/Viewer.tsx` renders the same scene for editing and playback. CSS perspective separates layers and GSAP animates the opening.
-- `src/style.css` defines the responsive layout, typography, motion and reduced-motion fallback. `public/night.png` is the generated winter painting.
+- `src/card.css` styles the paper card and pop-up viewer. `src/style.css` defines the home page, studio, the responsive layout, typography, motion and reduced-motion fallback. `public/night.png` is the generated winter painting.
 - `vite.config.ts` enables Tailwind. `tsconfig.json` configures strict TypeScript.
 
 ## Sharing and deployment
@@ -32,6 +34,7 @@ Describe a change such as "Add 3 stars, move the moon left and make the tree big
 ## Screenshots
 
 ![Home](docs/home.jpg)
+![Studio](docs/studio.jpg)
 ![Example card with an extra star](docs/card.jpg)
 
 [Open PostSpell](https://post-spell.vercel.app/)

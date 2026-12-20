@@ -138,8 +138,7 @@ export default function Designer({
           Enable Chrome AI · large model download
         </button>
       )}
-      <details>
-        <summary>Try a prompt</summary>
+      <div className="pills">
         {[
           "Make it cozy, add a deer on the right",
           "Fireflies, plum binding, slow opening",
@@ -149,7 +148,7 @@ export default function Designer({
             {t}
           </button>
         ))}
-      </details>
+      </div>
       <button
         className="fresh"
         type="button"
