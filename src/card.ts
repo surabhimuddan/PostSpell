@@ -23,6 +23,7 @@ export const backgrounds = [
   "radial-gradient(circle at top,#45877a,#082f30)",
   "linear-gradient(#55102b,#bc4942)",
   "linear-gradient(#765799,#f1bda5)",
+  "url(/theatre.png)",
 ];
 export const tables = [
   ["Walnut", "radial-gradient(ellipse,#ffda901a,#17090499),url(/walnut.svg)"],
@@ -37,19 +38,27 @@ export const piece = (src: string, x = 50, y = 55, size = 22) => ({
   x,
   y,
   size,
+  secret: "",
   angle: 0,
 });
 export const sample = {
   table: 0,
-  background: 0,
-  shape: 1,
+  background: 4,
+  shape: 0,
+  color: 0,
+  weather: 1,
+  title: "A Christmas wish",
+  speed: 1,
   note: "Merry Christmas!",
   from: "With love, Alex",
   items: [
-    piece("Moon", 50, 13, 14),
+    piece("Moon", 50, 36, 14),
     piece("Fir", 29, 63, 34),
     piece("Snowman", 67, 65, 28),
-    piece("Gift", 45, 73, 17),
+    {
+      ...piece("Gift", 47, 78, 19),
+      secret: "My favourite gift is time with you.",
+    },
   ],
 };
 export type Card = typeof sample;
@@ -68,6 +77,18 @@ export function readCard(): Card | false | null {
     const c: Card = JSON.parse(
       LZ.decompressFromEncodedURIComponent(location.hash.slice(6)),
     );
+    c.title ??= "A Christmas wish";
+    c.speed ??= 1;
+    c.color ??= 0;
+    c.weather ??= 1;
+    if (
+      typeof c.title !== "string" ||
+      c.title.length > 36 ||
+      ![0, 1, 2, 3].includes(c.color) ||
+      ![0, 1, 2].includes(c.weather) ||
+      ![0.65, 1, 1.5].includes(c.speed)
+    )
+      return false;
     if (
       !tables[(c.table ??= 0)] ||
       !backgrounds[c.background] ||
@@ -79,6 +100,8 @@ export function readCard(): Card | false | null {
       c.items.length > 24 ||
       !c.items.every(
         (i) =>
+          typeof (i.secret ??= "") === "string" &&
+          i.secret.length <= 130 &&
           Object.hasOwn(library, i.src) &&
           [i.x, i.y, i.angle, i.size].every(Number.isFinite) &&
           i.size <= 70,

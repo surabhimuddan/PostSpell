@@ -15,25 +15,38 @@ try {
     await p.click("[aria-label='Pine tabletop']");
     await p.click("aside img[alt=Star]");
     await p.click("aside img[alt=Star]");
-    await p.selectOption("select", "4");
-    await p.locator(".inspector input").first().press("ArrowRight");
-    await p.locator(".inspector input").last().press("ArrowRight");
+    await p.selectOption("aside select", "4");
+    await p.locator(".inspector input[type=range]").first().press("ArrowRight");
+    await p.locator(".inspector input[type=range]").last().press("ArrowRight");
     await p.screenshot({ path: "editor" + width + ".local.jpg" });
     await p.click("text=Delete");
     if ((await p.locator(".piece").count()) !== 5) throw Error("Delete failed");
     await p.click(".piece:last-child");
-    await p.locator(".inspector input").first().press("ArrowRight");
-    await p.locator(".inspector input").last().press("ArrowRight");
+    await p.locator(".inspector input[type=range]").first().press("ArrowRight");
+    await p.locator(".inspector input[type=range]").last().press("ArrowRight");
     await p.click("text=Preview");
     await p.click(".cover");
-    await p.waitForTimeout(1700);
+    await p.waitForSelector(".tools");
+    await p.waitForTimeout(1950);
+    await p.screenshot({ path: "mid" + width + ".local.jpg" });
+    await p.waitForSelector(".surprise");
     await p.screenshot({ path: "open" + width + ".local.jpg" });
+    await p.click(".surprise");
+    await p.click("[aria-label='Close note']");
+    await p.click("text=Fold up");
+    await p.waitForSelector(".cover:enabled", { timeout: 12000 });
+    await p.screenshot({ path: "cover" + width + ".local.jpg" });
+    await p.click(".cover");
+    await p.waitForSelector(".tools");
+    await p.locator(".tools input").press("End");
+    await p.waitForSelector(".surprise");
     await p.click(".exit");
     await p.click("text=Share");
     await p.goto(await p.inputValue(".share input"));
+    await p.emulateMedia({ reducedMotion: "reduce" });
     await p.reload();
     await p.click(".cover");
-    await p.waitForSelector(".piece");
+    await p.waitForSelector(".surprise");
     if (
       !(await p.locator(".piece").last().getAttribute("style")).includes(
         "23%",

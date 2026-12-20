@@ -633,3 +633,217 @@ aside select {
 .tools {
   z-index: 9;
 }
+.inspector .secret {
+  grid-column: 1/-1;
+}
+.inspector .secret input {
+  padding: 4px 9px;
+  color: white;
+}
+aside summary {
+  cursor: pointer;
+  color: #ffda86;
+  margin-top: 16px;
+}
+.rig,
+.gate,
+.fold {
+  transform-style: preserve-3d;
+}
+.rig {
+  position: relative;
+}
+.book {
+  transform: translateY(-9%) rotateX(3deg);
+  margin: 10vh auto 18vh;
+}
+.viewer .cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: translateZ(14px);
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4%;
+  background:
+    linear-gradient(#0000, #03092466),
+    url(/theatre.png) center/100% 100%;
+  text-shadow: 0 3px 6px #000;
+  backface-visibility: hidden;
+}
+.cover b {
+  font: 600 italic 8cqw/0.94 var(--serif);
+  width: 74%;
+  overflow-wrap: anywhere;
+}
+.cover span {
+  font: 2cqw "DM Sans";
+}
+.cover small {
+  margin: 0;
+  background: var(--ink);
+  border: 1px solid gold;
+  border-radius: 40px;
+  padding: 1.3cqw 3cqw;
+  font-size: max(12px, 2.3cqw);
+}
+.lower {
+  background: linear-gradient(#0007, transparent 38%, #0003), var(--ink);
+  box-shadow:
+    inset 0 0 0 6px var(--ink),
+    inset 0 0 0 8px #eabc71,
+    0 8px #482020,
+    0 18px 34px #0009;
+}
+.lower:before,
+.lower:after {
+  content: "✧";
+  position: absolute;
+  top: 35%;
+  font-size: 5cqw;
+  left: 3%;
+}
+.lower:after {
+  left: auto;
+  right: 3%;
+}
+.gate,
+.fold,
+.leaf {
+  position: absolute;
+  top: 0;
+  height: 100%;
+}
+.gate {
+  width: 25%;
+  transform: translateZ(6px);
+  pointer-events: none;
+}
+.fold,
+.leaf {
+  width: 100%;
+}
+.west,
+.west .fold {
+  left: 0;
+  transform-origin: left;
+}
+.east,
+.east .fold {
+  right: 0;
+  transform-origin: right;
+}
+.west .fold {
+  left: 100%;
+}
+.east .fold {
+  right: 100%;
+}
+.leaf {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  color: #ffdc90;
+  font: 600 min(6vw, 6vh)/2 var(--serif);
+  background:
+    repeating-linear-gradient(
+      90deg,
+      #0004,
+      transparent 13%,
+      #ffe78c15 21%,
+      #0004 32%
+    ),
+    var(--ink);
+  border: 5px double #e7bc71;
+  outline: 1px solid #e7bc71;
+  outline-offset: -12px;
+}
+.crest {
+  position: absolute;
+  bottom: 99%;
+  left: 30%;
+  width: 40%;
+  height: 17%;
+  border-radius: 50% 50% 0 0;
+  border: 4px double #f2cb77;
+  background:
+    repeating-conic-gradient(
+      from 0deg at bottom,
+      #ffcc770f 0deg 9deg,
+      #0001 9deg 18deg
+    ),
+    var(--ink);
+  display: grid;
+  place-items: center;
+  color: #ffda86;
+  font-size: min(4vw, 4vh);
+}
+.book .piece {
+  cursor: pointer;
+}
+.surprise:after {
+  content: "✦";
+  position: absolute;
+  top: 0;
+  right: 4%;
+  color: #ffeb93;
+  background: var(--ink);
+  border: 1px solid;
+  padding: 1px 5px;
+  border-radius: 50%;
+  animation: glimmer 1.4s infinite alternate;
+}
+@keyframes glimmer {
+  to {
+    box-shadow: 0 0 18px 6px #ffca60;
+  }
+}
+.weather {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.weather span {
+  position: absolute;
+  animation: fall linear infinite;
+}
+.w2 span {
+  color: #ffda71;
+  text-shadow: 0 0 9px gold;
+  animation-direction: reverse;
+}
+@keyframes fall {
+  from {
+    transform: translate(-14px, -5vh);
+  }
+  to {
+    transform: translate(22px, 105vh);
+  }
+}
+.tools input {
+  width: min(22vw, 235px);
+  padding: 0;
+  margin: 0;
+}
+.surpriseNote {
+  z-index: 20;
+}
+.surpriseNote article {
+  background: #fff0ce;
+  color: #631832;
+  text-align: center;
+  overflow-wrap: anywhere;
+  border: 6px double #bb903a;
+}
+@media (max-width: 720px) {
+  .tools {
+    gap: 10px;
+    padding: 11px;
+  }
+  .tools input {
+    width: 21vw;
+  }
+}

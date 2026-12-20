@@ -11,7 +11,7 @@ import {
   link,
   type Card,
 } from "./card";
-import Viewer, { Stage } from "./Viewer";
+import Viewer, { Stage, bindings } from "./Viewer";
 import { Eye, Send, ArrowLeft } from "lucide-react";
 export default function Studio({ home }: { home: () => void }) {
   const [card, set] = useState<Card>(sample),
@@ -114,6 +114,15 @@ export default function Studio({ home }: { home: () => void }) {
           <p>Drag a cutout to position it.</p>
           {current && (
             <fieldset className="inspector">
+              <label className="secret">
+                Hidden note · revealed on tap
+                <input
+                  placeholder="Write a tiny surprise…"
+                  maxLength={130}
+                  value={current.secret}
+                  onChange={(e) => edit(active, { secret: e.target.value })}
+                />
+              </label>
               <button aria-label="Done editing" onClick={() => select(-1)}>
                 Done
               </button>
@@ -159,6 +168,56 @@ export default function Studio({ home }: { home: () => void }) {
               </div>
             </fieldset>
           )}
+          <details open>
+            <summary>Opening & surprises</summary>
+            <label>
+              Cover inscription
+              <input
+                maxLength={36}
+                value={card.title}
+                onChange={(e) => update({ title: e.target.value })}
+              />
+            </label>
+            <label>Bookbinding · {bindings[card.color][0]}</label>
+            <div className="row">
+              {bindings.map(([name, ink], i) => (
+                <button
+                  key={name}
+                  title={name}
+                  aria-label={name}
+                  aria-pressed={card.color === i}
+                  style={{ background: ink }}
+                  onClick={() => update({ color: i })}
+                >
+                  ✦
+                </button>
+              ))}
+            </div>
+            <label>Atmosphere</label>
+            <div className="row">
+              {["Still", "Snow", "Fireflies"].map((name, i) => (
+                <button
+                  key={name}
+                  aria-pressed={card.weather === i}
+                  onClick={() => update({ weather: i })}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+            <label>Opening speed</label>
+            <div className="row">
+              {[0.65, 1, 1.5].map((speed, i) => (
+                <button
+                  key={speed}
+                  aria-pressed={card.speed === speed}
+                  onClick={() => update({ speed })}
+                >
+                  {["Slow", "Classic", "Quick"][i]}
+                </button>
+              ))}
+            </div>
+          </details>
           <label>Tabletop · {tables[card.table][0]}</label>
           <div className="row">
             {tables.map(([label, paint], i) => (
@@ -177,7 +236,9 @@ export default function Studio({ home }: { home: () => void }) {
             {backgrounds.map((bg, i) => (
               <button
                 key={bg}
-                aria-label={["Village", "Forest", "Velvet", "Dusk"][i]}
+                aria-label={
+                  ["Village", "Forest", "Velvet", "Dusk", "Theatre"][i]
+                }
                 aria-pressed={card.background === i}
                 style={{ backgroundImage: bg }}
                 onClick={() => update({ background: i })}
