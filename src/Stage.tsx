@@ -15,7 +15,7 @@ export function Art({ item, card }: { item: Layer; card: Card }) {
   if (item.kind === "text")
     return (
       <span
-        className="words"
+        className={"words" + (item.frame === 1 ? " note" : "")}
         style={{
           fontFamily: fonts[item.font ?? 0].css,
           fontSize: item.size + "cqw",

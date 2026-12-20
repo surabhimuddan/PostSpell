@@ -10,6 +10,7 @@ import {
   Camera,
   Gift,
   Type,
+  StickyNote,
   PackageCheck,
   Undo2,
   Redo2,
@@ -235,6 +236,17 @@ export default function Studio({
   function addGift(src: string) {
     const [sx, sy] = spot();
     add(layer("gift", src, sx, sy, 13, { depth: 1, secret: "" }));
+  }
+  function addNote() {
+    const [sx, sy] = spot();
+    add(
+      layer("text", "Write your note here…", sx, sy, 3.4, {
+        depth: 2,
+        font: 1,
+        frame: 1,
+        angle: -3,
+      }),
+    );
   }
   function addText(words = "Your words") {
     add(
@@ -654,7 +666,7 @@ export default function Studio({
                   <textarea
                     aria-label="Text"
                     rows={2}
-                    maxLength={80}
+                    maxLength={current.frame === 1 ? 200 : 80}
                     value={current.src}
                     onChange={(e) => edit(active, { src: e.target.value })}
                   />
@@ -1256,6 +1268,13 @@ export default function Studio({
                 <button className="chip wide" onClick={() => addText()}>
                   <Type /> Add your own text
                 </button>
+                <button className="chip wide noteBtn" onClick={addNote}>
+                  <StickyNote /> Add a note anywhere
+                </button>
+                <p className="note">
+                  Notes are little paper slips. Drag one wherever you like, or
+                  put it on a back layer so it peeks out when the card opens.
+                </p>
                 <div className="wheels">
                   <ColorWheel
                     label="Text colour"
