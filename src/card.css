@@ -1,0 +1,614 @@
+/* ───────── The card itself (editor, thumbnails, viewer planes) ───────── */
+.card {
+  position: relative;
+  width: 100%;
+  container-type: inline-size;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #f6eedf;
+  box-shadow:
+    0 1px 0 #fff6 inset,
+    0 18px 36px #2b211b55,
+    0 3px 6px #2b211b33;
+}
+.backdrop,
+.cutout,
+.cutout > div {
+  position: absolute;
+  inset: 0;
+}
+.cutout {
+  pointer-events: none;
+  filter: drop-shadow(0 0.5cqw 0.6cqw #0007);
+}
+.cutout > div {
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+}
+.item {
+  position: absolute;
+  translate: -50% -50%;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.item img {
+  display: block;
+  width: 100%;
+  pointer-events: none;
+}
+.art {
+  position: relative;
+  display: block;
+}
+.art img {
+  filter: drop-shadow(0 0.25cqw 0.25cqw #2b211b55);
+}
+.tint {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: color;
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+}
+.words {
+  display: block;
+  white-space: pre;
+  text-align: center;
+  line-height: 1.05;
+}
+.gift {
+  position: relative;
+  display: block;
+}
+.gift img {
+  filter: drop-shadow(0 0.3cqw 0.3cqw #2b211b55);
+}
+.gift .lid,
+.giftPair .lid,
+.wraps .lid {
+  position: absolute;
+  inset: 0;
+}
+
+/* Photo frames. Sizes use the photo's own width: the item box is the container,
+   so a frame's padding and border scale with the photo, not the card. */
+.k-photo {
+  container-type: inline-size;
+}
+.photo {
+  position: relative;
+  display: block;
+  container-type: inline-size;
+  box-shadow: 0 0.6cqw 1.4cqw #2b211b55;
+}
+.photo img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.photo.f0 {
+  box-shadow: none;
+}
+.photo.f0 img {
+  aspect-ratio: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 1.5cqw 1.5cqw #2b211b55);
+}
+.photo.f1 {
+  padding: 6cqw 6cqw 0;
+  background: var(--frame, #fffdf8);
+}
+.photo.f1 b {
+  display: block;
+  height: 24cqw;
+  font:
+    400 12cqw/24cqw "Caveat",
+    cursive;
+  text-align: center;
+  color: #2b211b;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.photo.f2 {
+  border: 3cqw solid #fffdf8;
+}
+.photo.f2:before,
+.photo.f2:after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  width: 38cqw;
+  height: 11cqw;
+  background:
+    repeating-linear-gradient(45deg, #fff6 0 3cqw, #0000 3cqw 6cqw),
+    var(--frame, #e8a2a0);
+  opacity: 0.86;
+  top: -6cqw;
+  left: -12cqw;
+  rotate: -38deg;
+}
+.photo.f2:after {
+  top: auto;
+  left: auto;
+  bottom: -6cqw;
+  right: -12cqw;
+}
+.photo.f3 {
+  border-radius: 50%;
+  padding: 5cqw;
+  background:
+    radial-gradient(circle at 30% 25%, #fff8, #0000 40%), var(--frame, #c9a24a);
+  box-shadow:
+    inset 0 0 0 1.2cqw #0003,
+    0 1cqw 2cqw #2b211b66;
+}
+.photo.f3 img {
+  border-radius: 50%;
+}
+.photo.f4 {
+  display: grid;
+  gap: 5cqw;
+  padding: 6cqw 14cqw;
+  background:
+    repeating-linear-gradient(#0000 0 4cqw, #f6eedf 4cqw 8cqw) 3.5cqw 0 / 5cqw
+      100% no-repeat,
+    repeating-linear-gradient(#0000 0 4cqw, #f6eedf 4cqw 8cqw)
+      calc(100% - 3.5cqw) 0 / 5cqw 100% no-repeat,
+    var(--frame, #241d19);
+}
+.photo.f4 .slot {
+  display: block;
+  aspect-ratio: 1;
+  background: repeating-linear-gradient(45deg, #fff1 0 6cqw, #fff2 6cqw 12cqw);
+}
+.photo.f5 {
+  padding: 8cqw;
+  background: var(--frame, #fffdf8);
+  box-shadow: none;
+  mask:
+    radial-gradient(#0000 3cqw, #000 3.3cqw) -4.5cqw -4.5cqw / 9cqw 9cqw round,
+    linear-gradient(#000 0 0) content-box;
+  -webkit-mask:
+    radial-gradient(#0000 3cqw, #000 3.3cqw) -4.5cqw -4.5cqw / 9cqw 9cqw round,
+    linear-gradient(#000 0 0) content-box;
+}
+
+/* Editor affordances */
+.item.selected {
+  outline: 2px dashed #2f5d50;
+  outline-offset: 5px;
+  z-index: 20;
+}
+.handle {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fffdf8;
+  border: 2px solid #2f5d50;
+  box-shadow: 0 2px 4px #0004;
+  z-index: 2;
+}
+.handle.size {
+  right: -13px;
+  bottom: -13px;
+  cursor: nwse-resize;
+}
+.handle.spin {
+  top: -34px;
+  left: 50%;
+  translate: -50% 0;
+  cursor: grab;
+}
+.handle.spin:after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 2px;
+  height: 16px;
+  background: #2f5d50;
+  translate: -50% 2px;
+}
+.badge {
+  position: absolute;
+  top: -8px;
+  right: -14px;
+  font: 700 9px "DM Sans";
+  font-style: normal;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #2b211b;
+  color: #f6eedf;
+  pointer-events: none;
+}
+
+/* ───────── Viewer: a tunnel book on a table ───────── */
+.viewer {
+  position: relative;
+  isolation: isolate;
+  height: 100svh;
+  overflow: hidden;
+  background-size: cover !important;
+  background-position: center !important;
+  color: #2b211b;
+}
+.viewer:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, #0000 45%, #0007);
+  z-index: -1;
+}
+.viewport {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  perspective: 1900px;
+}
+.spread,
+.book,
+.tunnel,
+.cover {
+  transform-style: preserve-3d;
+}
+.book {
+  position: relative;
+  width: var(--w);
+  height: var(--h);
+}
+.tunnel,
+.plane {
+  position: absolute;
+  inset: 0;
+}
+.plane {
+  container-type: inline-size;
+  overflow: hidden;
+  border-radius: 3px;
+}
+.plane[data-d="0"] {
+  box-shadow: 0 30px 50px #0008;
+}
+.plane,
+.plane .item {
+  pointer-events: none;
+}
+.plane .item.k-gift {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.plane .sealed > .gift {
+  animation: nudge 5s ease-in-out infinite;
+}
+.plane .sealed:nth-of-type(2n) > .gift {
+  animation-delay: -2.4s;
+}
+@keyframes nudge {
+  0%,
+  86%,
+  100% {
+    rotate: 0deg;
+  }
+  90% {
+    rotate: -7deg;
+  }
+  94% {
+    rotate: 6deg;
+  }
+}
+.bit {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 7px;
+  height: 11px;
+  pointer-events: none;
+}
+.wall {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #0005, #fff3 50%, #0005), var(--paper);
+}
+.wall.west {
+  left: 0;
+  transform-origin: left center;
+}
+.wall.east {
+  right: 0;
+  transform-origin: right center;
+}
+.cover {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  container-type: inline-size;
+}
+.cover .front,
+.cover .letter {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 3px;
+}
+.cover .front {
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  gap: 2cqw;
+  padding-bottom: 10%;
+  background-color: var(--paper);
+  color: #fbf1dc;
+  cursor: pointer;
+  outline: 0.4cqw solid #fbf1dc77;
+  outline-offset: -3cqw;
+  mask: radial-gradient(circle at 50% 34%, #0000 17cqw, #000 calc(17cqw + 1px));
+  -webkit-mask: radial-gradient(
+    circle at 50% 34%,
+    #0000 17cqw,
+    #000 calc(17cqw + 1px)
+  );
+  transition: filter 0.3s;
+}
+.cover .front:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.cover .peep {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  width: 40cqw;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 0.8cqw dashed #fbf1dcaa;
+}
+.cover b {
+  font:
+    400 italic 8.5cqw/1 "Fraunces",
+    Georgia,
+    serif;
+  max-width: 82%;
+  overflow-wrap: anywhere;
+}
+.cover small {
+  font:
+    700 4.6cqw "Caveat",
+    cursive;
+  opacity: 0.9;
+}
+.cover .letter {
+  transform: rotateY(180deg);
+  padding: 9cqw 8cqw 9cqw 11cqw;
+  background:
+    linear-gradient(
+      90deg,
+      #0000 7cqw,
+      #c4453c55 7cqw calc(7cqw + 1px),
+      #0000 0
+    ),
+    repeating-linear-gradient(
+        #0000 0 calc(7cqw - 1px),
+        #3d5a8033 calc(7cqw - 1px) 7cqw
+      )
+      0 2cqw,
+    #fbf6ec;
+  font-size: 5.6cqw;
+  line-height: 7cqw;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+  box-shadow: 0 20px 40px #0006;
+}
+
+.weather {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.weather span {
+  position: absolute;
+  top: -5%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fffdf6;
+  animation: fall linear infinite;
+}
+.w2 span {
+  width: 5px;
+  height: 5px;
+  background: #ffd98a;
+  animation-name: drift;
+}
+.w3 span {
+  width: 6px;
+  height: 10px;
+  border-radius: 1px;
+}
+.w4 span {
+  width: auto;
+  height: auto;
+  background: none;
+  color: #c4453c;
+  font-size: 18px;
+}
+@keyframes fall {
+  to {
+    transform: translate(30px, 110vh) rotate(540deg);
+  }
+}
+@keyframes drift {
+  0% {
+    transform: translate(0, 95vh);
+    opacity: 0;
+  }
+  30%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(40px, 30vh);
+    opacity: 0;
+  }
+}
+
+.exit,
+.tools,
+.nudge {
+  position: absolute;
+  z-index: 5;
+  background: #fbf6ec;
+  color: #2b211b;
+  border-radius: 999px;
+  box-shadow: 0 8px 24px #0005;
+}
+.exit {
+  top: 14px;
+  left: 14px;
+  padding: 10px 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tools {
+  bottom: 14px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  white-space: nowrap;
+  max-width: calc(100vw - 20px);
+  overflow-x: auto;
+  font-size: 14px;
+}
+.tools > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 999px;
+}
+.tools button:hover,
+.tools a:hover {
+  background: #2b211b12;
+}
+@media (max-width: 520px) {
+  .tools {
+    font-size: 13px;
+    gap: 2px;
+  }
+  .tools > * {
+    padding: 8px 10px;
+    gap: 5px;
+  }
+  .tools .lbl {
+    display: none;
+  }
+}
+.hunt {
+  background: #9e2a35;
+  color: #fbf1dc;
+}
+.nudge {
+  top: 16px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 8px 18px;
+  font:
+    700 19px "Caveat",
+    cursive;
+  width: max-content;
+  max-width: calc(100vw - 40px);
+  text-align: center;
+  animation: fadeUp 0.6s 1s backwards;
+}
+.exit ~ .nudge {
+  top: 66px;
+}
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #2b211b88;
+  backdrop-filter: blur(2px);
+}
+.slip {
+  position: relative;
+  max-width: 420px;
+  width: 100%;
+  padding: 34px 30px 30px;
+  background:
+    repeating-linear-gradient(#0000 0 31px, #3d5a8026 31px 32px) 0 18px,
+    #fbf6ec;
+  color: #2b211b;
+  rotate: -1.5deg;
+  box-shadow: 0 24px 60px #0008;
+  animation: unroll 0.45s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.slip > button {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 6px;
+  border-radius: 50%;
+}
+.slip small {
+  font: 700 12px "DM Sans";
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #9e2a35;
+}
+.giftNote p {
+  margin-top: 10px;
+  font-size: 30px;
+  line-height: 32px;
+  overflow-wrap: anywhere;
+}
+.giftNote em {
+  display: block;
+  margin-top: 16px;
+  font-style: normal;
+  color: #2f5d50;
+  font-weight: 700;
+}
+.letterNote {
+  font-size: 24px;
+  line-height: 32px;
+  white-space: pre-wrap;
+  max-height: 80svh;
+  overflow: auto;
+}
+@keyframes unroll {
+  from {
+    transform: scaleY(0.2) translateY(-40px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

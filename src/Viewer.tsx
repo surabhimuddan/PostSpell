@@ -1,139 +1,29 @@
-import { useState, useRef, useLayoutEffect } from "react";
+import { useState, useRef, useLayoutEffect, useEffect } from "react";
 import gsap from "gsap";
-import { tables, backgrounds, source, type Card } from "./card";
-import { Minus, Plus, Pause, Play, X } from "lucide-react";
-export function Stage({
-  card,
-  active,
-  select,
-  reveal,
-  move,
-}: {
-  card: Card;
-  active?: number;
-  select?: (n: number) => void;
-  reveal?: (note: string) => void;
-  move?: (index: number, x: number, y: number) => void;
-}) {
-  const offset = useRef({ x: 0, y: 0 });
-  return (
-    <div
-      className={"paper shape" + card.shape}
-      style={{ backgroundImage: backgrounds[card.background] }}
-    >
-      {card.background !== 4 && (
-        <>
-          <div className="drape leftWing" />
-          <div className="drape rightWing" />
-        </>
-      )}
-      <h3>{card.note}</h3>
-      <footer>{card.from}</footer>
-      {card.items.map((item, index) => (
-        <div
-          key={index}
-          role={reveal ? "button" : undefined}
-          tabIndex={reveal ? 0 : undefined}
-          onClick={(e) => {
-            if (reveal) {
-              if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-                for (let n = 0; n < 10; n++) {
-                  const mote = document.createElement("span");
-                  mote.className = "glint";
-                  mote.textContent = "✦";
-                  e.currentTarget.appendChild(mote);
-                  const a = (n * Math.PI) / 5;
-                  gsap.to(mote, {
-                    x: Math.cos(a) * 70,
-                    y: Math.sin(a) * 65,
-                    opacity: 0,
-                    rotation: 120,
-                    duration: 0.7,
-                    onComplete: () => mote.remove(),
-                  });
-                }
-              }
-              gsap.fromTo(
-                e.currentTarget.querySelector("img"),
-                { scale: 1.25 },
-                { scale: 1, duration: 0.5, ease: "back.out(3)" },
-              );
-              if (item.secret) reveal(item.secret);
-            }
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") e.currentTarget.click();
-          }}
-          className={
-            "piece " +
-            (item.secret && reveal ? "surprise " : "") +
-            (active === index ? "selected" : "")
-          }
-          style={{
-            left: item.x + "%",
-            top: item.y + "%",
-            width: item.size + "%",
-            rotate: item.angle + "deg",
-          }}
-          onPointerDown={(e) => {
-            if (select) {
-              e.currentTarget.setPointerCapture(e.pointerId);
-              const rect = e.currentTarget.getBoundingClientRect();
-              offset.current = {
-                x: e.clientX - rect.left - rect.width / 2,
-                y: e.clientY - rect.top - rect.height / 2,
-              };
-              select(index);
-            }
-          }}
-          onPointerMove={(e) => {
-            if (!move || !e.currentTarget.hasPointerCapture(e.pointerId))
-              return;
-            const box = e.currentTarget.parentElement!.getBoundingClientRect();
-            const percent = (value: number) =>
-              Math.max(5, Math.min(95, value * 100));
-            move(
-              index,
-              percent((e.clientX - offset.current.x - box.left) / box.width),
-              percent((e.clientY - offset.current.y - box.top) / box.height),
-            );
-          }}
-        >
-          <img
-            draggable={false}
-            alt={item.src.length > 15 ? "Custom cutout" : item.src}
-            src={source(item.src)}
-            style={{ animationDelay: -index * 0.55 + "s" }}
-          />
-        </div>
-      ))}
-    </div>
-  );
+import { X, Gift, BookOpen, RotateCcw, Mail } from "lucide-react";
+import { tables, shapes, fonts, type Card } from "./card";
+import { Plane, Art } from "./Stage";
+import { grain } from "./art";
+
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function useSize(ratio: number) {
+  const measure = () => {
+    const wide = innerWidth / innerHeight > 1.05 && innerWidth > 760;
+    const w = wide
+      ? Math.min(innerWidth * 0.4, innerHeight * 0.7 * ratio)
+      : Math.min(innerWidth * 0.84, innerHeight * 0.6 * ratio);
+    return { wide, w };
+  };
+  const [size, set] = useState(measure);
+  useEffect(() => {
+    const on = () => set(measure());
+    addEventListener("resize", on);
+    return () => removeEventListener("resize", on);
+  });
+  return size;
 }
-export const bindings = [
-  ["Garnet", "#801733"],
-  ["Peacock", "#075254"],
-  ["Sapphire", "#112955"],
-  ["Plum", "#512452"],
-];
-function Gates() {
-  return (
-    <>
-      {["west", "east"].map((side) => (
-        <div key={side} className={"gate " + side}>
-          <div className="leaf">
-            ✧<br />☾<br />✧
-          </div>
-          <div className="fold">
-            <div className="leaf">
-              ✦<br />❄<br />✦
-            </div>
-          </div>
-        </div>
-      ))}
-    </>
-  );
-}
+
 export default function Viewer({
   card,
   close,
@@ -141,200 +31,346 @@ export default function Viewer({
   card: Card;
   close?: () => void;
 }) {
+  const ratio = shapes[card.shape].ratio;
+  const { wide, w } = useSize(ratio);
+  const h = w / ratio;
+  const gap = w * 0.1;
   const root = useRef<HTMLDivElement>(null),
-    timeline = useRef<gsap.core.Timeline | null>(null);
-  const [progress, seek] = useState(0),
-    [playing, run] = useState(false),
-    [zoom, scale] = useState(1),
-    [note, reveal] = useState("");
+    book = useRef<HTMLDivElement>(null),
+    tl = useRef<gsap.core.Timeline | null>(null);
+  const [state, setState] = useState<"closed" | "opening" | "open">("closed");
+  const [found, setFound] = useState<number[]>([]);
+  const [note, show] = useState<{ text: string; n: number } | null>(null);
+  const [letter, read] = useState(false);
+  const gifts = card.items
+    .map((it, i) => (it.kind === "gift" ? i : -1))
+    .filter((i) => i >= 0);
+
   useLayoutEffect(() => {
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({
+      const spread = { g: 0 };
+      const apply = () => {
+        root.current!.querySelectorAll<HTMLElement>(".plane").forEach((p) => {
+          p.style.transform = `translateZ(${+p.dataset.d! * spread.g}px)`;
+        });
+        root.current!.querySelectorAll<HTMLElement>(".wall").forEach((el) => {
+          const k = +el.dataset.k!;
+          el.style.width = spread.g + "px";
+          el.style.transform = `translateZ(${(k + 1) * spread.g}px) rotateY(${el.classList.contains("east") ? -90 : 90}deg)`;
+        });
+      };
+      apply();
+      gsap.set(".book", { rotationX: 24, y: "4%" });
+      gsap.set(".cover", { z: 1 });
+      const t = gsap.timeline({
         paused: true,
         defaults: { ease: "power2.inOut" },
-        onUpdate: () => seek(tl.progress()),
-        onComplete: () => run(false),
-        onReverseComplete: () => run(false),
+        onComplete: () => setState("open"),
+        onReverseComplete: () => setState("closed"),
       });
-      timeline.current = tl;
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        tl.set(".hinge", { rotationX: -118 })
-          .set(".cover", { autoAlpha: 0 })
-          .set(".gate", { autoAlpha: 0 })
-          .from(".book", { opacity: 0, duration: 0.25 });
+      tl.current = t;
+      if (calm()) {
+        t.set(".cover", { rotationY: -178, autoAlpha: wide ? 1 : 0 })
+          .set(".spread", { x: wide ? w / 2 : 0 })
+          .set(spread, { g: gap, onUpdate: apply })
+          .to(".weather", { opacity: 1, duration: 0.2 });
         return;
       }
-      tl.from(
-        ".book",
-        { rotationX: 31, rotationZ: -5, yPercent: 12, duration: 1.45 },
-        0,
-      )
-        .to(".hinge", { rotationX: -118, duration: 1.9 }, 0.16)
-        .from(
-          ".rig",
-          { rotationX: -24, transformOrigin: "bottom", duration: 1.5 },
-          0.28,
-        )
-        .to(".west", { rotationY: -81, duration: 1.35 }, 1.52)
-        .to(".east", { rotationY: 81, duration: 1.35 }, 1.52)
-        .to(".west .fold", { rotationY: 162, duration: 1.15 }, 1.8)
-        .to(".east .fold", { rotationY: -162, duration: 1.15 }, 1.8)
-
-        .from(
-          ".crest,.fan",
-          { rotationX: 178, transformOrigin: "bottom", duration: 0.92 },
-          2.24,
+      t.to(".book", { rotationX: 4, y: 0, duration: 0.7 }, 0)
+        .to(".cover", { rotationY: -178, duration: 1.5 }, 0.15)
+        .to(".spread", { x: wide ? w / 2 : 0, duration: 1.3 }, 0.25)
+        .to(
+          spread,
+          { g: gap, duration: 1.4, ease: "back.out(1.5)", onUpdate: apply },
+          0.85,
         )
         .from(
-          ".piece",
+          ".plane .item",
           {
-            rotationX: -92,
-            transformOrigin: "bottom",
+            scale: 0.4,
             opacity: 0,
-            z: 0,
-            duration: 0.87,
-            stagger: { amount: 0.6 },
-            ease: "back.out(1.35)",
+            duration: 0.6,
+            stagger: 0.06,
+            ease: "back.out(2)",
           },
-          2.38,
+          1.15,
         )
-        .from(".lower strong,.lower span", { opacity: 0, duration: 0.7 }, 3.1)
-        .from(".weather", { opacity: 0, duration: 1 }, 3);
-      tl.from(".rig", { autoAlpha: 0, duration: 0.12 }, 0.25);
-      tl.timeScale(card.speed);
+        .to(".weather", { opacity: 1, duration: 1 }, 1.6);
+      if (!wide) t.to(".cover", { autoAlpha: 0, duration: 0.3 }, 1.4);
+      t.timeScale(card.speed);
     }, root);
     return () => ctx.revert();
-  }, [card]);
-  function play() {
-    timeline.current?.play();
-    run(true);
+  }, [card, wide, w, gap]);
+
+  function open() {
+    setState("opening");
+    tl.current?.play();
+    const DO = (
+      window as unknown as {
+        DeviceOrientationEvent?: { requestPermission?: () => Promise<string> };
+      }
+    ).DeviceOrientationEvent;
+    DO?.requestPermission?.().catch(() => {});
   }
+  function fold() {
+    read(false);
+    gsap.to(book.current, { rotationY: 0, rotationX: 4, duration: 0.4 });
+    setState("opening");
+    tl.current?.reverse();
+  }
+  // Tilt to peek behind the layers.
+  useEffect(() => {
+    if (state !== "open" || calm()) return;
+    const el = book.current!;
+    const idle = gsap.to(el, {
+      rotationY: -12,
+      duration: 2.6,
+      ease: "sine.inOut",
+      yoyo: true,
+      repeat: -1,
+    });
+    const ry = gsap.quickTo(el, "rotationY", { duration: 0.6 }),
+      rx = gsap.quickTo(el, "rotationX", { duration: 0.6 });
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" && !e.buttons) return;
+      idle.kill();
+      ry((e.clientX / innerWidth - 0.5) * 34);
+      rx(4 - (e.clientY / innerHeight - 0.5) * 18);
+    };
+    const tilt = (e: DeviceOrientationEvent) => {
+      if (e.gamma == null || e.beta == null) return;
+      idle.kill();
+      ry(Math.max(-20, Math.min(20, e.gamma)));
+      rx(4 - Math.max(-10, Math.min(10, e.beta - 45)) * 0.6);
+    };
+    addEventListener("pointermove", move);
+    addEventListener("deviceorientation", tilt);
+    return () => {
+      idle.kill();
+      removeEventListener("pointermove", move);
+      removeEventListener("deviceorientation", tilt);
+    };
+  }, [state]);
+
+  function unwrap(i: number, el: HTMLElement) {
+    if (state !== "open") return;
+    const first = !found.includes(i);
+    const next = first ? [...found, i] : found;
+    if (first) {
+      setFound(next);
+      if (!calm()) {
+        gsap.to(el.querySelector(".lid"), {
+          y: "-60%",
+          x: "18%",
+          rotation: 24,
+          duration: 0.55,
+          ease: "back.out(2)",
+        });
+        gsap.fromTo(
+          el,
+          { rotation: -6 },
+          { rotation: 0, duration: 0.5, ease: "elastic.out(2,0.3)" },
+        );
+        for (let n = 0; n < 14; n++) {
+          const bit = document.createElement("i");
+          bit.className = "bit";
+          bit.style.background = ["#9e2a35", "#f2c48d", "#2f5d50", "#f6eedf"][
+            n % 4
+          ];
+          el.appendChild(bit);
+          gsap.to(bit, {
+            x: (Math.random() - 0.5) * 140,
+            y: -40 - Math.random() * 80,
+            rotation: Math.random() * 360,
+            duration: 0.9,
+            ease: "power2.out",
+            onComplete: () => bit.remove(),
+          });
+        }
+      }
+    }
+    setTimeout(
+      () =>
+        show({
+          text: card.items[i].secret || "A little present, just for you.",
+          n: next.length,
+        }),
+      first && !calm() ? 450 : 0,
+    );
+  }
+
+  const coverTitle = card.title || "For you";
   return (
     <div
       ref={root}
-      className="viewer"
+      className={"viewer " + state + (wide ? " wide" : "")}
       style={
         {
-          backgroundImage: tables[card.table][1],
-          "--ink": bindings[card.color][1],
+          background: tables[card.table][1],
+          "--paper": card.paper,
+          "--w": w + "px",
+          "--h": h + "px",
         } as React.CSSProperties
       }
     >
       {close && (
         <button className="exit" onClick={close}>
-          <X /> Back
+          <X /> Back to editing
         </button>
       )}
       <div className="viewport">
-        <div
-          className="book"
-          onPointerMove={(e) => {
-            if (
-              progress !== 1 ||
-              e.pointerType !== "mouse" ||
-              matchMedia("(prefers-reduced-motion:reduce)").matches
-            )
-              return;
-            const rect = e.currentTarget.getBoundingClientRect();
-            const dx = (e.clientX - rect.left) / rect.width - 0.5;
-            gsap.to(e.currentTarget, {
-              rotationY: dx * 12,
-              duration: 0.45,
-              overwrite: "auto",
-            });
-          }}
-          onPointerLeave={(e) => {
-            if (progress === 1)
-              gsap.to(e.currentTarget, { rotationY: 0, duration: 0.5 });
-          }}
-          style={{ width: "min(" + 92 * zoom + "vw," + 88 * zoom + "svh)" }}
-        >
-          <div className="rig">
-            <div className="fan" />
-            <div className="crest">✦　❄　✦</div>
-            <Stage card={card} reveal={progress === 1 ? reveal : undefined} />
-            <Gates />
-          </div>
-          <div className="hinge">
-            <div className="lower">
-              <strong>{card.note}</strong>
-              <span>{card.from}</span>
+        <div className="spread">
+          <div className="book" ref={book}>
+            <div className="tunnel">
+              {[0, 1, 2, 3].map((d) => (
+                <div key={d} className="plane" data-d={d}>
+                  <Plane card={card} depth={d}>
+                    {card.items.map((item, i) =>
+                      item.depth !== d ? null : (
+                        <div
+                          key={i}
+                          className={
+                            "item k-" +
+                            item.kind +
+                            (item.kind === "gift"
+                              ? found.includes(i)
+                                ? " opened"
+                                : " sealed"
+                              : "")
+                          }
+                          role={item.kind === "gift" ? "button" : undefined}
+                          tabIndex={item.kind === "gift" ? 0 : undefined}
+                          aria-label={
+                            item.kind === "gift" ? "Hidden present" : undefined
+                          }
+                          onClick={(e) =>
+                            item.kind === "gift" && unwrap(i, e.currentTarget)
+                          }
+                          onKeyDown={(e) => {
+                            if (item.kind === "gift" && e.key === "Enter")
+                              unwrap(i, e.currentTarget);
+                          }}
+                          style={{
+                            left: item.x + "%",
+                            top: item.y + "%",
+                            width:
+                              item.kind === "text"
+                                ? undefined
+                                : item.size + "%",
+                            rotate: item.angle + "deg",
+                            scale: item.flip ? "-1 1" : undefined,
+                          }}
+                        >
+                          <Art item={item} card={card} />
+                        </div>
+                      ),
+                    )}
+                  </Plane>
+                </div>
+              ))}
+              {[0, 1, 2].flatMap((k) =>
+                ["west", "east"].map((side) => (
+                  <div key={side + k} className={"wall " + side} data-k={k} />
+                )),
+              )}
             </div>
-            <button className="cover" disabled={progress > 0} onClick={play}>
-              <span>✦　 P O S T S P E L L　 ✦</span>
-              <b>{card.title || "For you"}</b>
-              <span className="wax">✦</span>
-              <small>Tap to unfold</small>
-            </button>
+            <div className="cover">
+              <button
+                className="front"
+                disabled={state !== "closed"}
+                onClick={open}
+                style={{ backgroundImage: grain }}
+              >
+                <span className="peep" />
+                <b>{coverTitle}</b>
+                <small>Tap to open</small>
+              </button>
+              <div className="letter" style={{ fontFamily: fonts[1].css }}>
+                {card.inside}
+              </div>
+            </div>
           </div>
         </div>
       </div>
-      <div className={"weather w" + card.weather}>
+      <div className={"weather w" + card.weather} style={{ opacity: 0 }}>
         {card.weather !== 0 &&
-          Array.from({ length: 42 }, (_, i) => (
+          Array.from({ length: 36 }, (_, i) => (
             <span
               key={i}
               style={{
                 left: ((i * 71) % 100) + "%",
                 animationDelay: -i * 0.79 + "s",
-                animationDuration: 6 + (i % 7) + "s",
+                animationDuration: 7 + (i % 6) + "s",
+                background:
+                  card.weather === 3
+                    ? ["#9e2a35", "#f2c48d", "#7fa38f", "#e8a2a0"][i % 4]
+                    : undefined,
               }}
             >
-              {card.weather === 1 ? "•" : "✦"}
+              {card.weather === 4 ? "♥" : ""}
             </span>
           ))}
       </div>
-      {progress > 0 && (
+      {state === "open" && (
         <div className="tools">
-          <button
-            aria-label={playing ? "Pause" : progress === 1 ? "Fold up" : "Play"}
-            onClick={() => {
-              if (playing) {
-                timeline.current?.pause();
-                run(false);
-              } else if (progress === 1) {
-                scale(1);
-                timeline.current?.reverse();
-                run(true);
-              } else play();
-            }}
-          >
-            {playing ? <Pause /> : progress === 1 ? "Fold up" : <Play />}
+          <button onClick={fold}>
+            <RotateCcw /> Fold up
           </button>
-          <input
-            aria-label="Unfold card"
-            type="range"
-            min={0}
-            max={1000}
-            value={Math.round(progress * 1000)}
-            onChange={(e) => {
-              run(false);
-              timeline.current?.pause().progress(+e.target.value / 1000);
-            }}
-          />
-          <button
-            aria-label="Zoom out"
-            onClick={() => scale(Math.max(1, zoom - 0.25))}
-          >
-            <Minus />
-          </button>
-          <button
-            aria-label="Zoom in"
-            onClick={() => scale(Math.min(2.5, zoom + 0.25))}
-          >
-            <Plus />
-          </button>
-          {!close && <a href="/">Make yours</a>}
+          {gifts.length > 0 && (
+            <span className="hunt">
+              <Gift />
+              {found.length === gifts.length ? (
+                "All found!"
+              ) : (
+                <span>
+                  {found.length} of {gifts.length}{" "}
+                  <span className="lbl">presents </span>found
+                </span>
+              )}
+            </span>
+          )}
+          {!wide && (
+            <button onClick={() => read(true)}>
+              <BookOpen /> Letter
+            </button>
+          )}
+          {!close && (
+            <a href="/" aria-label="Make your own card">
+              <Mail /> <span className="lbl">Make your own</span>
+            </a>
+          )}
+        </div>
+      )}
+      {state === "open" &&
+        gifts.length > found.length &&
+        found.length === 0 && (
+          <p className="nudge">
+            Presents are hidden in this card. Tilt or drag to peek behind
+            things.
+          </p>
+        )}
+      {letter && (
+        <div className="overlay" onClick={() => read(false)}>
+          <div className="slip letterNote" style={{ fontFamily: fonts[1].css }}>
+            <button aria-label="Close letter" onClick={() => read(false)}>
+              <X />
+            </button>
+            {card.inside}
+          </div>
         </div>
       )}
       {note && (
-        <div className="overlay surpriseNote" onClick={() => reveal("")}>
-          <article>
-            <button aria-label="Close note" onClick={() => reveal("")}>
+        <div className="overlay" onClick={() => show(null)}>
+          <div className="slip giftNote" onClick={(e) => e.stopPropagation()}>
+            <button aria-label="Close note" onClick={() => show(null)}>
               <X />
             </button>
-            <h2>{note}</h2>✦
-          </article>
+            <small>
+              Present {note.n} of {gifts.length}
+            </small>
+            <p style={{ fontFamily: fonts[1].css }}>{note.text}</p>
+            {note.n === gifts.length && <em>You found every present ✶</em>}
+          </div>
         </div>
       )}
     </div>
