@@ -71,6 +71,11 @@ export default function PopBook({
       yaw = 0,
       pitch = 0,
       zoom = 1;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let timer = 0,
+      panX = 0,
+      panY = 0;
+    reduced.addEventListener("change", refresh);
     function draw() {
       frame = 0;
       if (disposed) return;
@@ -91,6 +96,14 @@ export default function PopBook({
         21 * Math.cos(a) * Math.cos(b),
       );
       camera.lookAt(0, y, 0);
+      camera.translateX(panX);
+      camera.translateY(panY);
+      window.clearTimeout(timer);
+      if (
+        book.tick(reduced.matches ? 0 : performance.now() / 1000, pose.v) &&
+        !reduced.matches
+      )
+        timer = window.setTimeout(refresh, 17);
       renderer.render(scene, camera);
     }
     function refresh() {
@@ -121,7 +134,7 @@ export default function PopBook({
     }
     function orbit(angle: number, delta: number) {
       yaw += angle;
-      zoom = T.MathUtils.clamp(zoom + delta, 0.58, 2.6);
+      zoom = T.MathUtils.clamp(zoom + delta, 0.58, 4.5);
       refresh();
     }
     controls.current = {
@@ -129,7 +142,7 @@ export default function PopBook({
       seek,
       orbit,
       reset() {
-        yaw = pitch = 0;
+        panX = panY = yaw = pitch = 0;
         zoom = 1;
         refresh();
       },
@@ -154,10 +167,17 @@ export default function PopBook({
         distance: pointers.size > 1 ? 10 : 0,
       };
     };
+    function pan(dx: number, dy: number, factor = 1) {
+      const scale = (factor * camera.top * 2) / el.clientHeight;
+      panX = T.MathUtils.clamp(panX - dx * scale, -5, 5);
+      panY = T.MathUtils.clamp(panY + dy * scale, -4, 4);
+    }
     el.onpointermove = (e) => {
       if (!drag || !pointers.has(e.pointerId)) return;
       if (pointers.size > 1) {
         const before = distance();
+        const last = pointers.get(e.pointerId)!;
+        pan(e.clientX - last.x, e.clientY - last.y, 0.5);
         pointers.get(e.pointerId)!.set(e.clientX, e.clientY);
         orbit(0, (distance() - before) * 0.006);
         return;
@@ -165,8 +185,11 @@ export default function PopBook({
       pointers.get(e.pointerId)!.set(e.clientX, e.clientY);
       const dx = e.clientX - drag.x,
         dy = e.clientY - drag.y;
-      yaw -= dx * 0.009;
-      pitch = T.MathUtils.clamp(pitch + dy * 0.007, -0.4, 1);
+      if (e.shiftKey) pan(dx, dy);
+      else {
+        yaw -= dx * 0.009;
+        pitch = T.MathUtils.clamp(pitch + dy * 0.007, -0.4, 1);
+      }
       drag = {
         x: e.clientX,
         y: e.clientY,
@@ -209,6 +232,8 @@ export default function PopBook({
     update();
     return () => {
       disposed = true;
+      window.clearTimeout(timer);
+      reduced.removeEventListener("change", refresh);
       cancelAnimationFrame(frame);
       gsap.killTweensOf(pose);
       resize.disconnect();
@@ -300,7 +325,10 @@ export default function PopBook({
                 </button>
               </div>
               <div className="bookTools">
-                <small>Drag to look around · scroll or pinch to zoom</small>
+                <small>
+                  Drag to rotate · pinch to zoom · two fingers or Shift-drag to
+                  pan
+                </small>
                 <div>
                   <button
                     onClick={() =>

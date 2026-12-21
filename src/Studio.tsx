@@ -41,7 +41,9 @@ import {
   depths,
   weathers,
   layer,
-  blank,
+  sample,
+  hasWater,
+  residents,
   photo,
   link,
   hasLocalImages,
@@ -67,7 +69,7 @@ import Viewer from "./Viewer";
 import ColorWheel from "./ColorWheel";
 
 const steps = [
-  ["start", "Start", LayoutTemplate, "Choose a shape & template"],
+  ["start", "Start", LayoutTemplate, "Choose your pop-up"],
   ["cover", "Cover", BookOpen, "Design the cover"],
   ["backdrop", "Backdrop", ImageIcon, "Paint the background"],
   ["stickers", "Stickers", Sticker, "Decorate"],
@@ -82,7 +84,6 @@ const phrases = [
   "Merry Christmas",
   "Happy New Year",
   "Happy Birthday!",
-  "Thank you",
   "Love you",
   "Thinking of you",
   "Cheers!",
@@ -118,22 +119,16 @@ function Counter({ value, max }: { value: string; max: number }) {
   );
 }
 
-export default function Studio({
-  home,
-  start,
-}: {
-  home: () => void;
-  start?: Card;
-}) {
+export default function Studio({ home }: { home: () => void }) {
   const [card, set] = useState<Card>(() => {
-    if (start) return structuredClone(start);
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) || "null");
-      if (saved?.v === 2) return saved;
+      if (saved?.v === 2)
+        return { ...saved, mode: "stage", structure: saved.structure ?? 0 };
     } catch {
       /* ignore */
     }
-    return blank(0);
+    return structuredClone(sample);
   });
   const [active, select] = useState(-1),
     [tab, open] = useState<Step>("start"),
@@ -1067,74 +1062,25 @@ export default function Studio({
 
             {tab === "start" && (
               <>
-                <h4>Opening style</h4>
-                <div className="pills">
-                  {(["stage", "tunnel"] as const).map((mode) => (
-                    <button
-                      key={mode}
-                      aria-pressed={(card.mode ?? "tunnel") === mode}
-                      onClick={() =>
-                        update({ mode, structure: card.structure ?? 0 }, true)
-                      }
-                    >
-                      {mode === "stage" ? "3D pop-up book" : "Tunnel book"}
-                    </button>
-                  ))}
+                <h4>Little lives</h4>
+                <div className="pills lives">
+                  {["Walkers", "Butterflies", "Koi"].map((label, i) =>
+                    i === 2 && !hasWater(card.structure ?? 0) ? null : (
+                      <button
+                        key={label}
+                        aria-pressed={!!(residents(card) & (1 << i))}
+                        onClick={() =>
+                          update({ life: residents(card) ^ (1 << i) }, true)
+                        }
+                      >
+                        {label}
+                      </button>
+                    ),
+                  )}
                 </div>
-                {card.mode === "stage" && (
-                  <>
-                    <h4>Paper structure</h4>
-                    <div className="pills">
-                      {[
-                        "Winter castle",
-                        "Christmas house",
-                        "Birthday cake",
-                        "Lantern garden",
-                        "Love theatre",
-                        "Rose pavilion",
-                      ].map((name, i) => (
-                        <button
-                          key={name}
-                          aria-pressed={(card.structure ?? 0) === i}
-                          onClick={() => update({ structure: i }, true)}
-                        >
-                          {name}
-                        </button>
-                      ))}
-                    </div>
-                    <button className="chip" onClick={() => play(true)}>
-                      Open 3D book
-                    </button>
-                    <p className="note">
-                      Use Stickers, Photos or Presents to place extras. Return
-                      here to see how they stand on the pages.
-                    </p>
-                  </>
-                )}
-                <h4>Card shape</h4>
-                <div className="shapes">
-                  {shapes.map((s, i) => (
-                    <button
-                      key={s.name}
-                      aria-pressed={card.shape === i}
-                      onClick={() => update({ shape: i }, true)}
-                    >
-                      <i style={{ aspectRatio: s.ratio }} />
-                      {s.name}
-                    </button>
-                  ))}
-                </div>
-                <h4>Templates</h4>
+                <h4>Pop-up templates</h4>
                 <div className="pills">
-                  {[
-                    "All",
-                    "Christmas",
-                    "New Year",
-                    "Birthday",
-                    "Love",
-                    "Thank you",
-                    "Blank",
-                  ].map((o) => (
+                  {["All", "Christmas", "Birthday", "Love"].map((o) => (
                     <button
                       key={o}
                       aria-pressed={occasion === o}
@@ -1152,9 +1098,13 @@ export default function Studio({
                     .map((t) => (
                       <button
                         key={t.name}
+                        aria-pressed={card.structure === t.card.structure}
                         onClick={() => {
                           if (
-                            card.items.length &&
+                            JSON.stringify(card) !==
+                              JSON.stringify(
+                                templates[card.structure ?? 0]?.card,
+                              ) &&
                             !confirm(
                               `Replace your card with “${t.name}”? You can undo this.`,
                             )
@@ -1166,24 +1116,13 @@ export default function Studio({
                           share("");
                         }}
                       >
-                        <span
-                          className="thumb"
-                          style={
-                            {
-                              "--ratio": shapes[t.card.shape].ratio,
-                            } as React.CSSProperties
-                          }
-                        >
-                          {t.card.structure !== undefined ? (
-                            <img
-                              className="modelThumb"
-                              src={"/structure-" + t.card.structure + ".jpg"}
-                              alt=""
-                              loading="lazy"
-                            />
-                          ) : (
-                            <Stage card={t.card} />
-                          )}
+                        <span className="thumb">
+                          <img
+                            className="modelThumb"
+                            src={"/structure-" + t.card.structure + ".jpg"}
+                            alt=""
+                            loading="lazy"
+                          />
                         </span>
                         <b>{t.name}</b>
                         <small>{t.occasion}</small>
@@ -1191,8 +1130,22 @@ export default function Studio({
                     ))}
                 </div>
                 <p className="note">
-                  Everything in a template can be moved, recoloured or deleted.
+                  Add stickers, photos and presents in the other tabs. Come back
+                  here to see them in 3D.
                 </p>
+                <h4>Card shape</h4>
+                <div className="shapes">
+                  {shapes.map((s, i) => (
+                    <button
+                      key={s.name}
+                      aria-pressed={card.shape === i}
+                      onClick={() => update({ shape: i }, true)}
+                    >
+                      <i style={{ aspectRatio: s.ratio }} />
+                      {s.name}
+                    </button>
+                  ))}
+                </div>
               </>
             )}
 
@@ -1643,11 +1596,14 @@ export default function Studio({
                     onClick={() => {
                       if (
                         confirm(
-                          "Start over with an empty card? You can undo this.",
+                          "Reset this pop-up to its original design? You can undo this.",
                         )
                       ) {
                         record(true);
-                        set(blank(card.shape));
+                        set(
+                          structuredClone(templates[card.structure ?? 0].card),
+                        );
+                        share("");
                         select(-1);
                         open("start");
                       }

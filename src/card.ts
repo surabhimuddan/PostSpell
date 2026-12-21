@@ -37,6 +37,7 @@ export type Card = {
   v: 2;
   trim?: number;
   structure?: number;
+  life?: number; // walkers, butterflies, koi (bit flags)
   mode?: "stage" | "tunnel";
   cover?: number;
   coverFont?: number;
@@ -117,412 +118,6 @@ const base = {
   weather: 1,
   speed: 1,
 };
-export const blank = (shape = 0): Card => ({
-  ...base,
-  shape,
-  bg: "t:cardstock",
-  window: 0,
-  title: "For you",
-  inside: "Dear friend,\n\n\n\nWith love,",
-  weather: 0,
-  items: [],
-});
-
-export const templates: { name: string; occasion: string; card: Card }[] = [
-  {
-    name: "Merry & minimal",
-    occasion: "Christmas",
-    card: {
-      ...base,
-      shape: 0,
-      bg: "c",
-      bgA: "#f3e3dc",
-      window: 4,
-      paper: "#fbf6f1",
-      ink: "#7d1d2c",
-      weather: 1,
-      table: 1,
-      title: "merry & bright",
-      inside:
-        "Hi love,\n\nWishing you slow mornings, warm lights and a December that feels like a deep breath.\n\nxx",
-      items: [
-        layer("sticker", "dd:sparkles", 26, 30, 12, {
-          depth: 0,
-          tint: "#c9a24a",
-        }),
-        layer("sticker", "wc:christmas-tree", 50, 58, 34, { depth: 1 }),
-        layer("gift", "stripe", 70, 76, 12, {
-          depth: 1,
-          secret: "Brunch on me, first weekend of January.",
-        }),
-        layer("sticker", "dd:star", 76, 24, 9, {
-          depth: 2,
-          tint: "#c9a24a",
-          angle: 12,
-        }),
-        text("merry\n& bright", 50, 15, 9, { font: 2, depth: 3 }),
-        layer("text", "you make the whole season softer ✶", 26, 84, 3.2, {
-          depth: 3,
-          font: 1,
-          frame: 1,
-          angle: -4,
-        }),
-      ],
-    },
-  },
-  {
-    name: "Golden hour",
-    occasion: "New Year",
-    card: {
-      ...base,
-      shape: 1,
-      bg: "g",
-      bgA: "#ffb38a",
-      bgB: "#3b2a6b",
-      window: 0,
-      paper: "#fffaf5",
-      ink: "#fffaf5",
-      weather: 3,
-      table: 4,
-      title: "new chapter",
-      inside:
-        "To you,\n\nHere's to softer days, louder laughs and every little win in between. Can't wait to see what you do this year.\n\nCheers,",
-      items: [
-        layer("sticker", "dd:fireworks", 18, 26, 18, { depth: 0 }),
-        layer("sticker", "dd:fireworks", 84, 20, 13, { depth: 0, angle: 20 }),
-        layer("sticker", "dd:clinking-glasses", 78, 66, 20, {
-          depth: 2,
-          angle: 8,
-        }),
-        layer("gift", "stripe", 22, 72, 11, {
-          depth: 1,
-          secret: "First adventure of the year: you pick, I drive.",
-        }),
-        text("NEW YEAR\nNEW CHAPTER", 48, 42, 7.5, { font: 3, depth: 3 }),
-        text("2027", 48, 68, 5, { font: 2, depth: 3 }),
-      ],
-    },
-  },
-  {
-    name: "It's your day",
-    occasion: "Birthday",
-    card: {
-      ...base,
-      shape: 2,
-      bg: "g",
-      bgA: "#ffd6a5",
-      bgB: "#ff8fab",
-      window: 0,
-      paper: "#fffaf5",
-      ink: "#2b211b",
-      weather: 3,
-      table: 1,
-      title: "it's your day",
-      inside:
-        "Happy birthday!\n\nAnother year of you being the best part of everyone's group chat. Have the sweetest day.\n\nLove,",
-      items: [
-        layer("sticker", "dd:balloon", 20, 26, 18, { depth: 0, angle: -8 }),
-        layer("sticker", "dd:balloon", 82, 22, 14, {
-          depth: 0,
-          angle: 10,
-          tint: "#7fa38f",
-        }),
-        layer("sticker", "wc:birthday-cake", 50, 66, 32, { depth: 1 }),
-        layer("sticker", "dd:party-popper", 80, 72, 16, {
-          depth: 2,
-          angle: -12,
-        }),
-        layer("gift", "dots", 22, 76, 12, {
-          depth: 2,
-          secret: "Concert tickets. Clear your Saturday!",
-        }),
-        text("it's your\nday", 50, 30, 9.5, { font: 0, depth: 3 }),
-      ],
-    },
-  },
-  {
-    name: "Soft love note",
-    occasion: "Love",
-    card: {
-      ...base,
-      shape: 0,
-      bg: "c",
-      bgA: "#e8c7c8",
-      window: 0,
-      paper: "#fffaf5",
-      ink: "#7d1d2c",
-      weather: 4,
-      table: 1,
-      title: "for my person",
-      inside:
-        "My person,\n\nThank you for the coffee runs, the playlists and every ordinary day that feels special with you.\n\nAlways,",
-      items: [
-        layer("sticker", "sb:tape-stripes", 50, 7, 36, {
-          depth: 3,
-          angle: -2,
-          tint: "#c4453c",
-        }),
-        layer("sticker", "dd:love-letter", 70, 64, 26, { depth: 1, angle: 8 }),
-        layer("sticker", "wc:rose", 24, 70, 20, { depth: 2, angle: -10 }),
-        layer("gift", "berry", 50, 82, 11, {
-          depth: 1,
-          secret: "Dinner at our spot. Friday. Wear the nice shoes.",
-        }),
-        text("for my\nperson", 50, 26, 10, { font: 2, depth: 3 }),
-        layer("text", "p.s. there's something hidden in here…", 32, 48, 3.2, {
-          depth: 2,
-          font: 1,
-          frame: 1,
-          angle: -5,
-        }),
-      ],
-    },
-  },
-  {
-    name: "Sage thank you",
-    occasion: "Thank you",
-    card: {
-      ...base,
-      shape: 1,
-      bg: "c",
-      bgA: "#b9c4ad",
-      window: 0,
-      paper: "#f6eedf",
-      ink: "#24362e",
-      weather: 0,
-      table: 1,
-      title: "thank you",
-      inside:
-        "Thank you,\n\nfor showing up, for the little things and the big ones. It meant more than you know.\n\nWith gratitude,",
-      items: [
-        layer("sticker", "wc:bouquet", 24, 56, 34, { depth: 1, angle: -6 }),
-        layer("sticker", "sb:stamp-heart", 84, 22, 14, { depth: 2, angle: 8 }),
-        text("thank you", 62, 40, 10, { font: 2, depth: 3 }),
-        layer(
-          "text",
-          "you made the hard weeks easier. coffee's on me ☕",
-          64,
-          70,
-          3.2,
-          {
-            depth: 2,
-            font: 1,
-            frame: 1,
-            angle: 3,
-          },
-        ),
-      ],
-    },
-  },
-  {
-    name: "Christmas theatre",
-    occasion: "Christmas",
-    card: {
-      ...base,
-      shape: 1,
-      bg: "s:theatre",
-      window: 2,
-      paper: "#7d1d2c",
-      ink: "#fbf1dc",
-      title: "A Christmas wish",
-      inside:
-        "Dear Sam,\n\nI hope this little theatre brings a bit of snow and sparkle to your evening. Look closely, I hid something for you.\n\nWith love,\nAlex",
-      items: [
-        layer("sticker", "px:Moon", 52, 30, 14, { depth: 0 }),
-        layer("sticker", "px:Fir", 28, 62, 40, { depth: 1 }),
-        layer("gift", "berry", 47, 76, 12, {
-          depth: 1,
-          secret: "My favourite gift is time with you.",
-        }),
-        layer("sticker", "px:Snowman", 72, 66, 32, { depth: 2 }),
-        text("Merry Christmas!", 50, 16, 7, { font: 0, depth: 3 }),
-      ],
-    },
-  },
-  {
-    name: "Cocoa by the fire",
-    occasion: "Christmas",
-    card: {
-      ...base,
-      shape: 0,
-      bg: "p:plaid",
-      bgA: "#9e2a35",
-      bgB: "#2f5d50",
-      window: 2,
-      paper: "#f6eedf",
-      ink: "#fbf1dc",
-      title: "Warm wishes",
-      inside:
-        "Hi you,\n\nPour a mug, put your feet up and have the coziest Christmas.\n\nLove,\n",
-      items: [
-        layer("sticker", "wc:candle", 22, 62, 16, { depth: 1 }),
-        layer("sticker", "wc:scarf", 76, 46, 18, { depth: 1, angle: 10 }),
-        layer("gift", "kraft", 72, 72, 18, {
-          depth: 1,
-          secret: "Cocoa date when you're back? My treat.",
-        }),
-        layer("sticker", "wc:hot-beverage", 46, 74, 34, { depth: 2 }),
-        layer("sticker", "wc:cookie", 74, 82, 16, { depth: 3, angle: 12 }),
-        layer("sticker", "sb:tape-stripes", 50, 8, 40, {
-          depth: 3,
-          angle: -3,
-          tint: "#2f5d50",
-        }),
-        text("Warm wishes", 50, 24, 9, { font: 1, depth: 3 }),
-      ],
-    },
-  },
-  {
-    name: "Snowy pines",
-    occasion: "Christmas",
-    card: {
-      ...base,
-      shape: 1,
-      bg: "s:pines",
-      window: 4,
-      paper: "#f6eedf",
-      ink: "#2b211b",
-      title: "Let it snow",
-      inside:
-        "Dear you,\n\nWishing you quiet snowy walks and a very merry season.\n\nWarmly,\n",
-      items: [
-        layer("sticker", "wc:evergreen-tree", 16, 62, 16, { depth: 1 }),
-        layer("sticker", "wc:evergreen-tree", 84, 60, 18, { depth: 1 }),
-        layer("gift", "plaid", 80, 74, 9, {
-          depth: 1,
-          secret: "You found the hidden one! Happy holidays.",
-        }),
-        layer("sticker", "wc:deer", 36, 70, 22, { depth: 2 }),
-        layer("sticker", "wc:fox", 66, 78, 15, { depth: 3 }),
-        layer("sticker", "dd:snowflake", 20, 26, 8, { depth: 3 }),
-        layer("sticker", "dd:snowflake", 82, 20, 6, { depth: 3, angle: 20 }),
-        text("Let it snow", 50, 20, 7, { font: 1, depth: 3 }),
-      ],
-    },
-  },
-  {
-    name: "Midnight toast",
-    occasion: "New Year",
-    card: {
-      ...base,
-      shape: 2,
-      bg: "s:city",
-      window: 3,
-      paper: "#2b2d4a",
-      ink: "#f6d27a",
-      weather: 3,
-      title: "Hello 2027",
-      inside:
-        "Happy New Year!\n\nHere's to more laughs, more adventures and more of us.\n\nCheers,\n",
-      items: [
-        layer("sticker", "dd:fireworks", 26, 26, 24, { depth: 0 }),
-        layer("sticker", "dd:sparkles", 76, 22, 14, { depth: 1 }),
-        layer("gift", "dots", 26, 72, 12, {
-          depth: 1,
-          secret: "Resolution: more weekends together.",
-        }),
-        layer("sticker", "dd:bottle-with-popping-cork", 72, 68, 24, {
-          depth: 2,
-          angle: 14,
-        }),
-        layer("sticker", "dd:clinking-glasses", 44, 72, 26, { depth: 3 }),
-        text("Happy New Year", 50, 46, 9, { font: 0, depth: 3 }),
-      ],
-    },
-  },
-  {
-    name: "Confetti cake",
-    occasion: "Birthday",
-    card: {
-      ...base,
-      shape: 0,
-      bg: "p:dots",
-      bgA: "#f6eedf",
-      bgB: "#e8a2a0",
-      window: 2,
-      paper: "#f2c48d",
-      ink: "#9e2a35",
-      weather: 3,
-      title: "Happy birthday",
-      inside:
-        "Happy birthday!\n\nMake a wish, then make another one.\n\nLove,\n",
-      items: [
-        layer("sticker", "wc:balloon", 22, 26, 20, { depth: 1, angle: -10 }),
-        layer("sticker", "wc:balloon", 80, 24, 18, {
-          depth: 1,
-          angle: 8,
-          tint: "#3d5a80",
-        }),
-        layer("gift", "stripe", 76, 70, 16, {
-          depth: 2,
-          secret: "Your real present is hiding in the hallway.",
-        }),
-        layer("sticker", "wc:birthday-cake", 44, 72, 38, { depth: 2 }),
-        layer("sticker", "dd:party-popper", 18, 80, 18, { depth: 3 }),
-        text("Happy Birthday!", 50, 44, 9, { font: 1, depth: 3 }),
-      ],
-    },
-  },
-  {
-    name: "You & me",
-    occasion: "Love",
-    card: {
-      ...base,
-      shape: 2,
-      bg: "p:gingham",
-      bgA: "#f6eedf",
-      bgB: "#e8a2a0",
-      window: 4,
-      paper: "#c4453c",
-      ink: "#9e2a35",
-      weather: 4,
-      title: "For my favourite",
-      inside:
-        "My love,\n\nEvery day with you is my favourite day.\n\nAlways,\n",
-      items: [
-        layer("sticker", "wc:rose", 24, 62, 22, { depth: 1, angle: -12 }),
-        layer("sticker", "sb:stamp-heart", 78, 30, 16, { depth: 1, angle: 8 }),
-        layer("gift", "berry", 70, 74, 14, {
-          depth: 2,
-          secret: "Dinner on Friday. You pick the place.",
-        }),
-        layer("sticker", "wc:red-heart", 46, 60, 26, { depth: 2 }),
-        layer("sticker", "dd:love-letter", 30, 28, 16, { depth: 3, angle: -8 }),
-        text("You & me", 50, 84, 9, { font: 1, depth: 3 }),
-      ],
-    },
-  },
-  {
-    name: "Thank you bouquet",
-    occasion: "Thank you",
-    card: {
-      ...base,
-      shape: 0,
-      bg: "t:watercolour",
-      window: 1,
-      paper: "#7fa38f",
-      ink: "#2f5d50",
-      weather: 0,
-      title: "Thank you",
-      inside:
-        "Dear friend,\n\nThank you, truly. You made such a difference.\n\nGratefully,\n",
-      items: [
-        layer("sticker", "sb:fern", 26, 58, 26, { depth: 1, angle: -18 }),
-        layer("sticker", "sb:postmark", 72, 20, 28, { depth: 1, angle: 10 }),
-        layer("gift", "kraft", 74, 76, 14, {
-          depth: 1,
-          secret: "Coffee is on me next time.",
-        }),
-        layer("sticker", "wc:bouquet", 52, 62, 36, { depth: 2 }),
-        layer("sticker", "sb:tag", 30, 84, 26, { depth: 3, angle: -6 }),
-        text("Thank you", 50, 22, 10, { font: 1, depth: 3 }),
-      ],
-    },
-  },
-  { name: "Blank portrait", occasion: "Blank", card: blank(0) },
-  { name: "Blank postcard", occasion: "Blank", card: blank(1) },
-  { name: "Blank square", occasion: "Blank", card: blank(2) },
-];
 // New links use immutable card snapshots in stamps-v1.json.
 const editions: [
   string,
@@ -608,28 +203,57 @@ const editions: [
     "If our memories were a garden, I’d spend every afternoon there.",
     "Same time next spring?",
   ],
+
+  [
+    "Birthday in a box",
+    "Birthday",
+    "Cake",
+    "",
+    "",
+    "#225554",
+    "#e1f1e9",
+    "A little surprise",
+    "You make every ordinary day worth celebrating.",
+    "Make a wish!",
+  ],
+  [
+    "Rainbow slice",
+    "Birthday",
+    "Cake",
+    "",
+    "",
+    "#663654",
+    "#fff2cc",
+    "One sweet year",
+    "Here’s to another year in full colour.",
+    "I saved you the biggest slice.",
+  ],
+  [
+    "Peach patisserie",
+    "Birthday",
+    "Cake",
+    "",
+    "",
+    "#a54528",
+    "#ffdfbd",
+    "Golden hour",
+    "May the little joys stack up all year.",
+    "One wish for every candle.",
+  ],
+  [
+    "Ribbon & roses",
+    "Love",
+    "Roses",
+    "",
+    "",
+    "#942946",
+    "#ffd9e6",
+    "For my favourite",
+    "I’d pick you in every garden.",
+    "A rose for every time you made me smile.",
+  ],
 ];
-for (const t of templates) {
-  if (t.occasion === "Blank") continue;
-  t.card.cover =
-    t.occasion === "Birthday"
-      ? 2
-      : t.occasion === "Love"
-        ? 3
-        : t.occasion === "Christmas"
-          ? 1
-          : 4;
-  t.card.items.push(
-    ...[13, 87].map((x, j) =>
-      layer("sticker", "dd:sparkles", x, j ? 84 : 16, 7, {
-        depth: 3,
-        tint: "#cf9d43",
-        angle: j ? 15 : -15,
-      }),
-    ),
-  );
-}
-const additions = editions.map(
+export const templates = editions.map(
   (
     [name, occasion, hero, left, right, paper, bgA, title, inside, secret],
     i,
@@ -640,15 +264,15 @@ const additions = editions.map(
       shape: 2,
       mode: "stage",
       structure: i,
-      trim: winter ? 1 : i < 4 ? 2 : 3,
-      cover: winter ? 1 : i < 4 ? 2 : 3,
+      trim: winter ? 1 : occasion === "Birthday" ? 2 : 3,
+      cover: winter ? 1 : occasion === "Birthday" ? 2 : 3,
       bg: winter ? "p:stars" : i === 4 ? "p:hearts" : "g",
       bgA,
       bgB: winter ? "#526588" : "#fff9ee",
       coverArt: "px:" + hero,
       ink: winter ? "#ffe3a0" : paper,
       paper,
-      weather: winter ? 1 : i < 4 ? 3 : 4,
+      weather: winter ? 1 : occasion === "Birthday" ? 3 : 4,
       window: 0,
       table: winter ? 0 : 1,
       title,
@@ -656,7 +280,7 @@ const additions = editions.map(
       items: [
         layer(
           "gift",
-          winter ? "berry" : i < 4 ? "dots" : "stripe",
+          winter ? "berry" : occasion === "Birthday" ? "dots" : "stripe",
           25,
           80,
           17,
@@ -667,7 +291,6 @@ const additions = editions.map(
     return { name, occasion, card };
   },
 );
-templates.unshift(...additions);
 
 export const sample = templates[0].card;
 
@@ -745,6 +368,7 @@ const keys = [
   "coverColor",
   "trim",
   "structure",
+  "life",
 ] as const;
 function stamp(c: Card, base: Card, id: number) {
   const patch = Object.fromEntries(
@@ -808,7 +432,10 @@ const bgOk = (bg: string) => {
 function valid(c: Card) {
   return (
     c.v === 2 &&
-    (c.structure === undefined || [0, 1, 2, 3, 4, 5].includes(c.structure)) &&
+    (c.life === undefined ||
+      (Number.isInteger(c.life) && c.life >= 0 && c.life <= 7)) &&
+    (c.structure === undefined ||
+      [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].includes(c.structure)) &&
     [undefined, 0, 1, 2, 3].includes(c.trim) &&
     [undefined, "stage", "tunnel"].includes(c.mode) &&
     (c.cover === undefined || [0, 1, 2, 3, 4].includes(c.cover)) &&
@@ -921,3 +548,7 @@ export async function photo(file: File, max = 900) {
   img.close();
   return canvas.toDataURL("image/webp", 0.82);
 }
+
+export const hasWater = (id: number) => [0, 3, 5].includes(id);
+export const residents = (card: Card) =>
+  card.life ?? (hasWater(card.structure ?? 0) ? 7 : 3);

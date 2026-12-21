@@ -1,6 +1,6 @@
 # PostSpell
 
-Make a pop-up stage or a paper tunnel book, hide presents with secret notes inside it, and send it as one link. Whoever opens it watches the cover swing open and the scene unfold, then rotates the card to hunt for the presents. No login, no music.
+Make a 3D pop-up book, hide presents with secret notes inside it, and send it as one link. Whoever opens it watches the cover swing open and the scene unfold, then rotates the card to hunt for the presents. No login, no music.
 
 [Open PostSpell](https://post-spell.vercel.app/)
 
@@ -8,17 +8,19 @@ Make a pop-up stage or a paper tunnel book, hide presents with secret notes insi
 
 ## Seasonal editions
 
-Choose Christmas, Birthday or Love letters on the template shelf. Open Cover to choose the illustration, paper, type and inscription. Layers lists pieces from front to back. Reorder by dragging or with the up and down buttons.
+Choose Christmas, Birthday or Love letters inside the studio’s Start tab. Open Cover to choose the illustration, paper, type and inscription. Layers lists pieces from front to back. Reorder by dragging or with the up and down buttons.
 
 ![Winter castle](public/structure-0.jpg)
 
 ## The folding book
 
-Choose **3D pop-up book** in Start and select a structure. Drag the open book to inspect it. Preview starts with the cover closed. The slider controls the fold, and the wheel or a two-finger pinch adjusts zoom. Tap a wrapped gift for a note. These scenes need WebGL 2.
+Pick one of ten pop-ups in **Start**. Under **Little lives**, switch walkers, butterflies or water-only koi on and off. Reduced motion keeps them still. Shift-drag or use two fingers to pan. Drag the open book to inspect it. Preview starts with the cover closed. The slider controls the fold, and the wheel or a two-finger pinch adjusts zoom. Tap a wrapped gift for a note. These scenes need WebGL 2.
 
 - `src/PopBook.tsx` manages rendering, orbit controls, raycasting and the reversible GSAP timeline.
 - `src/book.ts` attaches the moving models to the two sheets and positions decorations.
 - `src/buildings.ts` constructs towers, rooms, staircases, trees, bridges and cake tiers.
+- `src/life.ts` animates the visitors and wildlife.
+- `src/celebrations.ts` builds the birthday box, rainbow slice, peach cake and bouquet.
 - `src/paper.ts` builds the geometry and batches details that move together.
 
 The folding motion is art-directed. Meshes pivot and change scale as the covers separate. The scene is not a printable paper mechanism. The flat decorating tools place extra pieces. Individual architectural parts belong to their selected design.
@@ -27,11 +29,11 @@ After building, run `node fold-test.mjs` to check the halfway position, letter, 
 
 ## What you can make
 
-- **Start blank or from a template.** Three real card shapes (folded portrait 5×7, landscape postcard, square) and templates for Christmas, New Year, birthdays, love notes and thank-yous. Everything in a template can be moved, recoloured or deleted.
+- **Start with a pop-up.** Choose portrait, landscape or square pages. The original tunnel cards remain readable through existing links.
 - **Backdrops.** Plain colour, two-colour gradient, paper textures (cardstock, kraft, linen, watercolour, felt), patterns (plaid, gingham, dots, stripes, snow, hearts, stars), painted scenes, or your own picture. Front layers get a paper frame with a classic, arched, scalloped or round window cut out.
 - **Stickers.** Four drawers: watercolour, vintage scrapbook (washi tape, stamps, tickets, tags), cute doodles and the original vintage cutouts. Click to add or drag onto the card.
 - **Photos.** From your gallery or files, or drop/paste them in. Frames: plain, polaroid with a caption, taped snapshot, round locket, film strip (up to three shots), postage stamp and pavilion. Pick a frame to open the image picker, then replace the photo in the inspector.
-- **Hidden presents.** Pick a wrapping, write a secret message and tuck the present anywhere, even behind something on a back layer. The receiver sees "0 of 3 presents found" and taps each one to unwrap it.
+- **Hidden presents.** Pick a wrapping, write a secret message and tuck the present anywhere, even behind something on a back layer. Tap each gift in the 3D view to read its message.
 - **Colour wheel.** Recolours the backdrop, paper frame, text, sticker tint, photo frame and wrapping. Has cozy presets, recent colours, a hex field and an eyedropper where the browser supports it.
 - **Words.** Ready phrases or your own text in four fonts, a cover title and a handwritten letter on the inside of the cover.
 - **Finish.** Choose the table the card sits on, falling snow, fireflies, confetti or hearts, and how fast it opens.
@@ -60,7 +62,7 @@ Run node check-links.mjs for legacy and compact links. Run node edition-test.mjs
 - `src/Studio.tsx` is the editor (Start, Cover, Backdrop, Stickers, Photos, Presents, Words, Layers, Finish). Selecting an item opens a toolbar and an inspector. Undo/redo covers every edit, and the draft is kept in local storage.
 - Shortcuts with an item selected: arrows nudge (Shift for more), `+`/`-` size, `[`/`]` rotate, Ctrl+D duplicate, Delete remove, Esc deselect, Ctrl+Z / Ctrl+Shift+Z undo and redo.
 - `src/ColorWheel.tsx` is the colour picker.
-- `src/Viewer.tsx` is the receiver: a tunnel book on a table. GSAP unfolds the cover into a stage floor or opens it to the side. Drag to rotate the four planes, zoom, reset the view or open the letter.
+- `src/Viewer.tsx` routes new cards to PopBook and displays legacy tunnel books. GSAP unfolds the cover into a stage floor or opens it to the side. Drag to rotate the four planes, zoom, reset the view or open the letter.
 - `src/card.css` styles the card, frames and receiver. `src/style.css` styles the home page and studio in a kraft and cranberry palette.
 
 ## Sharing and deployment

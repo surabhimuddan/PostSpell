@@ -21,8 +21,7 @@ import "./card.css";
 import "./style.css";
 import Studio from "./Studio";
 import Viewer from "./Viewer";
-import { Stage, Plane, Art } from "./Stage";
-import { sample, readCard, templates, shapes, type Card } from "./card";
+import { sample, readCard } from "./card";
 import { present } from "./art";
 
 const received = readCard();
@@ -125,41 +124,6 @@ function Snow() {
   );
 }
 
-/** A small tunnel book that breathes open and shut, built from a real template. */
-function Tunnel({ card }: { card: Card }) {
-  const ratio = shapes[card.shape].ratio;
-  return (
-    <div className="demoTunnel" style={{ aspectRatio: ratio }}>
-      {[0, 1, 2, 3].map((d) => (
-        <div
-          key={d}
-          className="dplane"
-          style={{ "--d": d } as React.CSSProperties}
-        >
-          <Plane card={card} depth={d}>
-            {card.items.map((item, i) =>
-              item.depth !== d ? null : (
-                <div
-                  key={i}
-                  className={"item k-" + item.kind}
-                  style={{
-                    left: item.x + "%",
-                    top: item.y + "%",
-                    width: item.kind === "text" ? undefined : item.size + "%",
-                    rotate: item.angle + "deg",
-                  }}
-                >
-                  <Art item={item} card={card} />
-                </div>
-              ),
-            )}
-          </Plane>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function Reveal({
   children,
   className = "",
@@ -185,10 +149,7 @@ function Reveal({
 
 function App() {
   const [page, set] = useState(location.hash === "#studio" ? "studio" : "home");
-  const [category, filter] = useState("All");
-  const [start, choose] = useState<Card>();
-  function go(next: string, card?: Card) {
-    choose(card);
+  function go(next: string) {
     set(next);
     scrollTo(0, 0);
     const url = next === "studio" ? "#studio" : "/";
@@ -212,8 +173,7 @@ function App() {
       </div>
     );
   if (received) return <Viewer card={received} />;
-  if (page === "studio")
-    return <Studio start={start} home={() => go("home")} />;
+  if (page === "studio") return <Studio home={() => go("home")} />;
   if (page === "demo") return <Viewer card={sample} close={() => go("home")} />;
   const jump = (id: string) =>
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
@@ -234,7 +194,6 @@ function App() {
           <nav>
             <button onClick={() => jump("unfold")}>How it opens</button>
             <button onClick={() => jump("presents")}>Hidden presents</button>
-            <button onClick={() => jump("templates")}>Templates</button>
           </nav>
           <button className="paperBtn" onClick={() => go("studio")}>
             Make a card <ArrowRight />
@@ -248,8 +207,8 @@ function App() {
             into a whole scene.
           </h1>
           <p className="lede">
-            Make a pop-up scene or a tunnel book with paper and stickers. Hide
-            presents with secret notes. Send one link and watch it open.
+            Build a 3D pop-up with paper, photos and stickers. Hide presents
+            with secret notes. Send one link and watch it open.
           </p>
           <div className="actions">
             <button className="berry big" onClick={() => go("studio")}>
@@ -277,20 +236,32 @@ function App() {
             Not two flaps. <em>A whole world.</em>
           </h2>
           <p>
-            Open a pop-up stage and watch the scenery stand up. Or choose a
-            tunnel book and peek through four layers of paper joined by
-            accordion folds.
+            Turn the cover and watch a little world stand up on the pages. Drag
+            to look around, then zoom in to follow a tiny walker or spot koi in
+            the water.
           </p>
           <p>
-            Put the moon on the back wall, the trees in the middle and the fox
-            right at the front. Drag to rotate the card and look between the
-            layers.
+            Choose a scene in the studio and make it yours with photos, stickers
+            and a handwritten note.
           </p>
         </Reveal>
         <Reveal className="art">
-          <Tunnel
-            card={templates.find((t) => t.name === "Snowy pines")!.card}
-          />
+          <button
+            onClick={() => go("demo")}
+            aria-label="Open the 3D demo"
+            style={{ background: "none", border: 0 }}
+          >
+            <img
+              src="/structure-0.jpg"
+              alt="A paper castle unfolding"
+              style={{
+                width: "100%",
+                border: "10px solid ivory",
+                transform: "rotate(3deg)",
+                boxShadow: "0 12px 24px #4322",
+              }}
+            />
+          </button>
         </Reveal>
       </section>
 
@@ -321,80 +292,6 @@ function App() {
             Hide your first present <ArrowRight />
           </button>
         </Reveal>
-      </section>
-
-      <section id="templates" className="kraft">
-        <Reveal>
-          <p className="hand center">start from something lovely</p>
-          <h2 className="center">
-            Templates for every <em>occasion.</em>
-          </h2>
-          <p className="center sub">
-            Christmas, New Year, birthdays, love notes and thank-yous. Every
-            piece can be moved, recoloured or swapped.
-          </p>
-        </Reveal>
-        <div className="pills editions">
-          {[
-            "All",
-            "Christmas",
-            "Birthday",
-            "Love",
-            "New Year",
-            "Thank you",
-          ].map((o) => (
-            <button
-              key={o}
-              aria-pressed={category === o}
-              onClick={() => filter(o)}
-            >
-              {o === "Love" ? "Love letters" : o}
-            </button>
-          ))}
-        </div>
-        <div className="shelf">
-          {templates
-            .filter(
-              (t) =>
-                t.occasion !== "Blank" &&
-                (category === "All" || t.occasion === category),
-            )
-            .map((t, i) => (
-              <button
-                key={t.name}
-                className="pinned"
-                style={
-                  {
-                    "--tilt": [-3, 2, -1.5, 3, -2.5, 1.5, -2][i % 7] + "deg",
-                  } as React.CSSProperties
-                }
-                onClick={() => go("studio", t.card)}
-              >
-                <span className="pin" />
-                <span
-                  className="thumb"
-                  style={
-                    {
-                      "--ratio": shapes[t.card.shape].ratio,
-                    } as React.CSSProperties
-                  }
-                >
-                  {t.card.structure !== undefined ? (
-                    <img
-                      className="modelThumb"
-                      src={"/structure-" + t.card.structure + ".jpg"}
-                      alt=""
-                      loading="lazy"
-                    />
-                  ) : (
-                    <Stage card={t.card} />
-                  )}
-                </span>
-                <b>{t.name}</b>
-                <small>{t.occasion}</small>
-              </button>
-            ))}
-        </div>
       </section>
 
       <section className="cream">

@@ -1,3 +1,6 @@
+import { celebration } from "./celebrations";
+import { populate } from "./life";
+import { hasWater } from "./card";
 import * as T from "three";
 import { type Card } from "./card";
 import {
@@ -30,14 +33,6 @@ import {
 } from "./buildings";
 import { sticker } from "./art";
 
-export const models = [
-  "Winter castle",
-  "Christmas house",
-  "Birthday cake",
-  "Lantern garden",
-  "Love theatre",
-  "Rose pavilion",
-];
 export function modelId(card: Card) {
   return (
     card.structure ??
@@ -145,6 +140,10 @@ export function construct(scene: T.Scene, card: Card, refresh: () => void) {
       "px:Garden",
       "px:Valentine",
       "px:Pavilion",
+      "px:Cake",
+      "px:Cake",
+      "px:Cake",
+      "px:Roses",
     ][id];
   const exterior = group(left, -2.5, -0.266, 0);
   exterior.rotation.x = pi / 2;
@@ -255,7 +254,7 @@ export function construct(scene: T.Scene, card: Card, refresh: () => void) {
       const z = 1.81 + 0.23 * Math.sin(a * 8);
       drum(page, x, 0.018, z, 0.115, 0.012, inkLine, 0.115, 6);
     }
-    if (id === 0 || id === 3 || id === 5) {
+    if (hasWater(id)) {
       const stream = cut(
         page,
         0,
@@ -286,7 +285,8 @@ export function construct(scene: T.Scene, card: Card, refresh: () => void) {
     }
     batch(page);
   }
-  if (id === 0) {
+  if (id >= 6) celebration(id, hinge);
+  else if (id === 0) {
     hinge(0, -1.66, 0.37, (g) => tower(g, 3.12, 0.52, navy));
     hinge(0, -0.42, 0.49, hall);
     for (const s of [-1, 1]) {
@@ -400,7 +400,7 @@ export function construct(scene: T.Scene, card: Card, refresh: () => void) {
       });
   }
   for (const s of [-1, 1]) {
-    for (let n = 0; n < 5; n++) {
+    for (let n = 0; n < (id === 6 ? 0 : id >= 7 ? 3 : 5); n++) {
       const x = s * (3.26 + (n % 2) * 0.66),
         z = -2 + n * 0.85;
       hinge(x, z, 0.4 + n * 0.052, (g) => {
@@ -439,7 +439,7 @@ export function construct(scene: T.Scene, card: Card, refresh: () => void) {
         }
       });
     }
-    for (let i = 0; i < 3; i++)
+    for (let i = 0; i < (id === 6 ? 0 : 3); i++)
       hinge(s * (2.52 + i * 0.56), -2.32, 0.48 + i * 0.042, (g) => {
         const h = 3.48 - 0.32 * i;
         box(g, 0, h / 2, 0, 0.021, h, 0.025, gold);
@@ -526,6 +526,7 @@ export function construct(scene: T.Scene, card: Card, refresh: () => void) {
     }
   });
   return {
+    tick: populate(root, card, id, depth),
     root,
     gifts,
     pose(v: number) {

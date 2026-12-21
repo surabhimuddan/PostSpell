@@ -17,10 +17,11 @@ try {
     const tab = async (label) =>
       p.locator(".rail button").filter({ hasText: label }).click();
     await p.goto("http://127.0.0.1:5184");
+    await p.click(".hero .berry");
     await p
-      .locator(".pinned")
+      .locator(".templates button")
       .filter({
-        hasText: width === 390 ? "Sealed with a kiss" : "Candlelight club",
+        hasText: width === 390 ? "Ribbon & roses" : "Birthday in a box",
       })
       .click();
     await button("Send");

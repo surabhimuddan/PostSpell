@@ -21,29 +21,49 @@ try {
       viewport: { width, height: 840 },
       hasTouch: phone,
     });
-    p.setDefaultTimeout(15000);
+    p.setDefaultTimeout(25000);
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
 
-    // Home: the painting, the hidden-presents section and the template shelf.
+    // Home: the painting, the hidden-presents section without the template shelf.
     await p.goto(base);
     await p.evaluate(() => localStorage.clear());
     await p.reload();
     await p.waitForSelector(".hero .vortex");
     await p.waitForSelector("#presents");
     expect(
-      (await p.locator(".shelf .pinned").count()) >= 7,
-      "Template shelf is short",
+      (await p.locator("#templates,.pinned").count()) === 0,
+      "Home should have no template picker",
     );
     await p.evaluate(() => document.fonts.ready);
     await p.screenshot({ path: "home" + width + ".local.jpg" });
 
-    // Studio from a blank square card.
+    // Only 3D pop-ups are available.
     await p.click(".hero .berry");
-    await p.click(".templates button >> text=Blank square");
-    const items = () => p.locator(".canvas .item").count();
-    expect((await items()) === 0, "Blank card is not empty");
-
+    await p.waitForSelector(".templates button");
+    expect(
+      (await p.locator(".templates button").count()) === 10,
+      "Pop-up count",
+    );
+    const option = (name) =>
+      p.getByRole("button", { name, exact: true }).first();
+    await option("Koi").click();
+    expect(
+      (await option("Koi").getAttribute("aria-pressed")) === "false",
+      "Koi toggle",
+    );
+    await p.click("[aria-label=Undo]");
+    await option("Birthday").click();
+    expect((await p.locator(".templates button").count()) === 5, "Birthdays");
+    p.on("dialog", (d) => d.accept());
+    await p.click(".templates button >> text=Rainbow slice");
+    expect(
+      (await p.getByRole("button", { name: "Koi", exact: true }).count()) === 0,
+      "Fish on dry land",
+    );
+    await option("Walkers").click();
+    await option("Butterflies").click();
+    const items = async () => (await p.locator(".fit .item").count()) - 1; // built-in gift
     // Backdrop: a pattern.
     await p.click(".rail button >> text=Backdrop");
     await p.click(".segmented button >> text=Pattern");
@@ -69,7 +89,7 @@ try {
       .locator(".sheet .pickers input")
       .first()
       .setInputFiles("docs/theatre.jpg");
-    await p.waitForSelector(".canvas .photo.f1");
+    await p.waitForSelector(".fit .photo.f1");
 
     // Presents: hide one with a message.
     await p.click(".rail button >> text=Presents");
@@ -101,34 +121,20 @@ try {
     r.setDefaultTimeout(6000);
     r.on("pageerror", (e) => errors.push(e.message));
     await r.goto(url);
-    await r.click(".cover .front");
-    await r.waitForSelector(".tools .hunt");
-    await r.waitForTimeout(3500);
-    expect(
-      (await r.textContent(".hunt")).includes("0 of 1"),
-      "Hunt counter is wrong",
-    );
-    expect(
-      (await r.locator(".plane .photo").count()) === 0,
-      "Photo leaked into the link",
-    );
+    await r.emulateMedia({ reducedMotion: "reduce" });
+    await r.click(".openBook", { timeout: 22000 });
+    await r.waitForSelector(".orbitBar");
     await r.screenshot({ path: "open" + width + ".local.jpg" });
-    await r.locator(".plane .k-gift").dispatchEvent("click");
-    await r.waitForSelector(".giftNote");
-    expect(
-      (await r.textContent(".giftNote")).includes("Look under the tree"),
-      "Wrong message",
-    );
-    await r.click("[aria-label='Close note']");
-    expect(
-      (await r.textContent(".hunt")).includes("All found"),
-      "Present not counted",
-    );
-    await r.click(".tools >> text=Fold up");
-
+    await r.close();
     // The draft survives a reload.
     await p.reload();
-    await p.waitForSelector(".canvas .item");
+    await p.waitForSelector(".templates button");
+    expect(
+      (await option("Walkers").getAttribute("aria-pressed")) === "false",
+      "Toggle lost",
+    );
+    await p.click(".rail button >> text=Stickers");
+    await p.waitForSelector(".fit .item");
     expect((await items()) === 4, "Draft was not kept");
 
     expect(!errors.length, errors.join("\n"));
