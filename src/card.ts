@@ -63,7 +63,7 @@ export type Card = {
 
 export const shapes = [
   { name: "Portrait 5×7", ratio: 5 / 7 },
-  { name: "Postcard", ratio: 3 / 2 },
+  { name: "Landscape", ratio: 3 / 2 },
   { name: "Square", ratio: 1 },
 ];
 export const frames = [
@@ -345,7 +345,7 @@ export function shareable(card: Card): Card {
   };
 }
 export const hasLocalImages = (card: Card) =>
-  card.bg === "img" ||
+  (card.bg === "img" && !!card.bgImg) ||
   card.items.some((i) => i.kind === "photo" || i.src.startsWith("data:"));
 // A stamp stores changed fields plus references to unchanged template pieces.
 const keys = [
@@ -369,6 +369,7 @@ const keys = [
   "trim",
   "structure",
   "life",
+  "bgImg",
 ] as const;
 function stamp(c: Card, base: Card, id: number) {
   const patch = Object.fromEntries(
@@ -390,7 +391,9 @@ function stamp(c: Card, base: Card, id: number) {
   return id.toString(36) + (body ? "." + body : "");
 }
 export function link(card: Card) {
-  const c = shareable(card);
+  return encode(shareable(card));
+}
+function encode(c: Card) {
   const options = stampBases.map((base, i) => stamp(c, base as Card, i));
   return (
     location.origin +
@@ -398,8 +401,81 @@ export function link(card: Card) {
     options.reduce((a, b) => (a.length <= b.length ? a : b))
   );
 }
+
+const prefix = "data:image/webp;base64,";
+// Keep binary thumbnails outside the compressed text. Reuse repeated images.
+function images(card: Card, convert: (url: string) => string) {
+  if (card.bg === "img" && card.bgImg) card.bgImg = convert(card.bgImg);
+  else delete card.bgImg;
+  for (const it of card.items)
+    if (it.kind === "photo") {
+      it.src = convert(it.src);
+      if (it.frame === 4 && it.more) it.more = it.more.map(convert);
+      else delete it.more;
+    }
+}
+export async function pictureLink(original: Card) {
+  const card = structuredClone(original),
+    files: string[] = [];
+  images(card, (url) => {
+    if (!files.includes(url)) files.push(url);
+    return String(files.indexOf(url));
+  });
+  if (!files.length) return link(original);
+  const base = encode(card);
+  const budget = Math.floor((15500 - base.length) / files.length) - 1;
+  const parts = [];
+  for (const src of files) {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    let data = "";
+    for (const size of [600, 440, 320, 250, 190, 140, 100, 72, 52]) {
+      const scale = Math.min(1, size / Math.max(img.width, img.height));
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      canvas
+        .getContext("2d")!
+        .drawImage(img, 0, 0, canvas.width, canvas.height);
+      const url = canvas.toDataURL("image/webp", size > 200 ? 0.76 : 0.58);
+      if (url.startsWith(prefix) && url.length - prefix.length <= budget) {
+        data = url.slice(prefix.length);
+        break;
+      }
+    }
+    if (!data) throw Error("Too many images");
+    parts.push(
+      data.replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, ""),
+    );
+  }
+  return [base, ...parts].join("~");
+}
 function unpack(raw: string) {
+  const [code, ...parts] = raw.split("~");
+  const card = decode(code);
+  if (parts.length)
+    images(card, (url) => {
+      const data = parts[Number(url)];
+      if (!data || !/^[a-zA-Z0-9_-]+$/.test(data))
+        throw Error("Invalid picture");
+      return (
+        prefix +
+        data.replaceAll("-", "+").replaceAll("_", "/") +
+        "=".repeat((4 - (data.length % 4)) % 4)
+      );
+    });
+  return card;
+}
+const picture = (src: unknown) =>
+  typeof src === "string" &&
+  src.startsWith(prefix) &&
+  src.length <= 16000 &&
+  /^[a-zA-Z0-9+/]+=*$/.test(src.slice(prefix.length));
+function decode(raw: string) {
   const [id, data] = raw.split(".");
+  if (!/^[a-z0-9]+$/.test(id) || !stampBases[parseInt(id, 36)])
+    throw Error("Invalid template");
   const card = structuredClone(stampBases[parseInt(id, 36)] as Card);
   if (!data) return card;
   const [patch, items] = JSON.parse(LZ.decompressFromEncodedURIComponent(data));
@@ -444,7 +520,7 @@ function valid(c: Card) {
     fonts[c.coverFont ?? 0] &&
     shapes[c.shape] &&
     typeof c.bg === "string" &&
-    bgOk(c.bg) &&
+    (bgOk(c.bg) || (c.bg === "img" && picture(c.bgImg))) &&
     [c.bgA, c.bgB, c.paper, c.ink].every(hex) &&
     windowShapes[c.window] &&
     str(c.title, 40) &&
@@ -461,7 +537,15 @@ function valid(c: Card) {
         i.depth >= 0 &&
         i.depth <= 3 &&
         (i.tint === undefined || i.tint === "" || hex(i.tint)) &&
-        ((i.kind === "sticker" && isSticker(i.src)) ||
+        ((i.kind === "photo" &&
+          picture(i.src) &&
+          [0, 1, 2, 3, 4, 5, 6].includes(i.frame ?? 0) &&
+          str(i.caption ?? "", 100) &&
+          (!i.more ||
+            (Array.isArray(i.more) &&
+              i.more.length <= 2 &&
+              i.more.every(picture)))) ||
+          (i.kind === "sticker" && isSticker(i.src)) ||
           (i.kind === "gift" &&
             wraps.some((w) => w.id === i.src) &&
             str(i.secret ?? "", 200)) ||
@@ -520,16 +604,18 @@ function upgrade(old: {
     items,
   };
 }
-export function readCard(): Card | false | null {
-  const compact = location.hash.startsWith("#s=");
-  if (!compact && !location.hash.startsWith("#open=")) return null;
+export function readCard() {
+  return readLink(location.origin + "/" + location.hash);
+}
+export function readLink(url: string): Card | false | null {
+  const hash = new URL(url).hash;
+  const compact = hash.startsWith("#s=");
+  if (!compact && !hash.startsWith("#open=")) return null;
   try {
-    if (location.hash.length > 16000) return false;
+    if (hash.length > 16000) return false;
     let c = compact
-      ? unpack(location.hash.slice(3))
-      : JSON.parse(
-          LZ.decompressFromEncodedURIComponent(location.hash.slice(6)),
-        );
+      ? unpack(hash.slice(3))
+      : JSON.parse(LZ.decompressFromEncodedURIComponent(hash.slice(6)));
     if (c.v !== 2) c = upgrade(c);
     return valid(c) ? c : false;
   } catch {

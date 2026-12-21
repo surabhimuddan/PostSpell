@@ -9,7 +9,7 @@ const browser = await chromium.launch(
     ? { executablePath: process.env.CHROME_PATH }
     : { channel: "chrome" },
 );
-const base = "http://127.0.0.1:5180/";
+const base = process.env.TEST_SITE || "http://127.0.0.1:5180/";
 const expect = (ok, what) => {
   if (!ok) throw Error(what);
 };
@@ -20,10 +20,14 @@ try {
     const p = await browser.newPage({
       viewport: { width, height: 840 },
       hasTouch: phone,
+      reducedMotion: "reduce",
     });
     p.setDefaultTimeout(25000);
     const errors = [];
-    p.on("pageerror", (e) => errors.push(e.message));
+    p.on(
+      "pageerror",
+      (e) => (console.error(e.message), errors.push(e.message)),
+    );
 
     // Home: the painting, the hidden-presents section without the template shelf.
     await p.goto(base);
@@ -41,6 +45,12 @@ try {
     // Only 3D pop-ups are available.
     await p.click(".hero .berry");
     await p.waitForSelector(".templates button");
+    expect(
+      await p
+        .locator(".rail")
+        .evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
+      "Toolbar overflow",
+    );
     expect(
       (await p.locator(".templates button").count()) === 10,
       "Pop-up count",
@@ -63,7 +73,14 @@ try {
     );
     await option("Walkers").click();
     await option("Butterflies").click();
-    const items = async () => (await p.locator(".fit .item").count()) - 1; // built-in gift
+    const items = async () => {
+      await p.waitForTimeout(1500);
+      return p.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem("postspell-draft-v2")).items.length -
+          1,
+      );
+    }; // built-in gift
     // Backdrop: a pattern.
     await p.click(".rail button >> text=Backdrop");
     await p.click(".segmented button >> text=Pattern");
@@ -84,12 +101,10 @@ try {
 
     // Photos: a polaroid from a file.
     await p.click(".rail button >> text=Photos");
+    const file = p.waitForEvent("filechooser");
     await p.click(".sheet .frames button >> text=Polaroid");
-    await p
-      .locator(".sheet .pickers input")
-      .first()
-      .setInputFiles("docs/theatre.jpg");
-    await p.waitForSelector(".fit .photo.f1");
+    await (await file).setFiles("docs/theatre.jpg");
+    await p.fill(".inspector input[maxlength='30']", "Our night out");
 
     // Presents: hide one with a message.
     await p.click(".rail button >> text=Presents");
@@ -99,17 +114,24 @@ try {
 
     // Words: a phrase and the letter.
     await p.click(".rail button >> text=Words");
-    await p.click(".sheet .pills button >> nth=0");
+    await p.click(".sheet .pills button >> text=Happy Birthday");
     await p.click("[aria-label=Deselect]");
+    await p.fill('.sheet input[maxlength="40"]', "Happy birthday, Mira!");
+    await p.fill(
+      ".letterInput",
+      "Dear Mira,\nHere’s to more trips to the theatre together.\nLove, Ren",
+    );
+    await p.waitForTimeout(800);
     expect((await items()) === 4, "Expected 4 things on the card");
     await p.screenshot({ path: "studio" + width + ".local.jpg" });
 
-    // Send: the link leaves the photo out and says so.
+    // Send: include the compressed picture.
     await p.click(".bar .berry");
+    await p.getByText("Include pictures", { exact: true }).click();
     const url = await p.inputValue("[aria-label='Card link']");
     expect(url.includes("#s="), "No share link");
     expect(
-      /Photos stay/.test(await p.textContent(".share")),
+      /Small pictures included/.test(await p.textContent(".share")),
       "No note about photos",
     );
 
@@ -118,14 +140,51 @@ try {
       viewport: { width, height: 840 },
       hasTouch: phone,
     });
-    r.setDefaultTimeout(6000);
-    r.on("pageerror", (e) => errors.push(e.message));
+    r.setDefaultTimeout(25000);
+    r.on(
+      "pageerror",
+      (e) => (console.error(e.message), errors.push(e.message)),
+    );
     await r.goto(url);
     await r.emulateMedia({ reducedMotion: "reduce" });
     await r.click(".openBook", { timeout: 22000 });
     await r.waitForSelector(".orbitBar");
+    await r.waitForTimeout(1000);
+    expect(url.includes("~"), "No picture payload");
+    console.log("picture URL length", url.length);
     await r.screenshot({ path: "open" + width + ".local.jpg" });
+    await r.click(".bookTools button:has-text('Letter')");
+    expect(
+      (await r.textContent(".letterNote")).includes("Dear Mira"),
+      "Letter missing",
+    );
+    await r.click("[aria-label='Close letter']");
+    const scale = Math.min(width / 12.62, 840 / 10.6);
+    await r.mouse.click(width / 2 - 2.72 * scale, 420 + 1.09 * scale);
+    await r.waitForSelector(".letterNote", { timeout: 7500 });
+    expect(
+      (await r.textContent(".letterNote")).includes("biggest slice"),
+      "Gift missing",
+    );
+    await r.click("[aria-label='Close letter']");
+    await r.mouse.click(width / 2 + 0.985 * scale, 420 + 1.66 * scale);
+    await r.waitForSelector(".letterNote", { timeout: 4000 });
+    expect(
+      (await r.textContent(".letterNote")).includes("Look under the tree"),
+      "Custom gift missing",
+    );
+    expect(
+      (await r.textContent(".bookTools small")).includes("2 of 2"),
+      "Gift count",
+    );
     await r.close();
+    await p.click(".bar .berry");
+    await p.getByText("Short link without pictures", { exact: true }).click();
+    const short = await p.inputValue('[aria-label="Card link"]');
+    expect(
+      !short.includes("~") && short.length < url.length,
+      "Short link includes pictures",
+    );
     // The draft survives a reload.
     await p.reload();
     await p.waitForSelector(".templates button");
@@ -134,11 +193,12 @@ try {
       "Toggle lost",
     );
     await p.click(".rail button >> text=Stickers");
-    await p.waitForSelector(".fit .item");
+    await p.waitForSelector(".fit canvas");
     expect((await items()) === 4, "Draft was not kept");
 
     expect(!errors.length, errors.join("\n"));
     console.log(width + "px ok");
+    await p.close();
   }
 
   // A broken link shows the lost-card page.

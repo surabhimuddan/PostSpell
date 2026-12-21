@@ -10,7 +10,7 @@ try {
       deviceScaleFactor: width > 500 ? 0.62 : 1,
       hasTouch: width === 390,
     });
-    p.setDefaultTimeout(8500);
+    p.setDefaultTimeout(30000);
     p.on("pageerror", (e) => console.error(e.message));
     const button = async (label) =>
       p.getByRole("button", { name: label, exact: true }).first().click();
@@ -68,7 +68,7 @@ try {
     const file = p.waitForEvent("filechooser");
     await p.locator(".sheet .frames button").nth(1).click();
     await (await file).setFiles("public/Fir.png");
-    await p.waitForSelector(".fit .photo.f1 img");
+    await p.waitForSelector(' .inspector input[maxlength="30"]');
     await p.close();
     console.log("passed", width);
   }

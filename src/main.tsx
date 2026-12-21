@@ -319,8 +319,8 @@ function App() {
             ],
             [
               LayoutTemplate,
-              "Real card shapes",
-              "Portrait 5×7, postcard or square, on paper, patterns or scenes.",
+              "Living paper worlds",
+              "Turn the book, zoom in and follow the walkers, butterflies and koi.",
             ],
           ].map(([Icon, title, text], i) => {
             const I = Icon as typeof Palette;

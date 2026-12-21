@@ -866,14 +866,23 @@ button:disabled {
   margin-top: 6px;
 }
 .templates .thumb {
-  overflow:hidden;
+  overflow: hidden;
   aspect-ratio: 1.25;
   border-radius: 8px;
   background: #efe4d0;
 }
-.pills.lives {gap:9px}
-.pills.lives button[aria-pressed="true"] {background:var(--berry);color:white;outline:none}
-.pills.lives button:focus-visible {outline:2px solid #205f63;outline-offset:3px}
+.pills.lives {
+  gap: 9px;
+}
+.pills.lives button[aria-pressed="true"] {
+  background: var(--berry);
+  color: white;
+  outline: none;
+}
+.pills.lives button:focus-visible {
+  outline: 2px solid #205f63;
+  outline-offset: 3px;
+}
 
 .segmented {
   display: flex;
@@ -1549,4 +1558,49 @@ button:disabled {
   }
 }
 
-.templates button[aria-pressed="true"]{border-color:#942946;box-shadow:0 0 0 1px #942946;background:#fff5ef}
+.templates button[aria-pressed="true"] {
+  border-color: #942946;
+  box-shadow: 0 0 0 1px #942946;
+  background: #fff5ef;
+}
+
+@media (max-width: 860px) {
+  .studio .rail {
+    gap: 0;
+    padding: 4px;
+    inset: auto 4px max(6px, env(safe-area-inset-bottom));
+  }
+  .studio .rail button {
+    min-width: 0;
+    padding: 8px 0;
+  }
+  .studio .rail button span {
+    font-size: clamp(7px, 2.18vw, 10px);
+  }
+  .studio .dock {
+    gap: 0;
+    padding: 3px;
+  }
+  .studio .dock .icon {
+    flex: 1;
+    min-width: 26px;
+    padding: 4px;
+  }
+  .studio .dock .sep {
+    display: none;
+  }
+  .studio .share {
+    font-size: 12px;
+    padding: 6px;
+    gap: 5px;
+  }
+  .studio .share strong {
+    display: none;
+  }
+  .studio .share input {
+    min-width: 110px;
+  }
+  .studio .share .chip {
+    padding: 6px;
+  }
+}

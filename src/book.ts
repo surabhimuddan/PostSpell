@@ -1,3 +1,5 @@
+import { stationery, printPiece } from "./prints";
+import { wraps } from "./art";
 import { celebration } from "./celebrations";
 import { populate } from "./life";
 import { hasWater } from "./card";
@@ -131,6 +133,26 @@ export function construct(scene: T.Scene, card: Card, refresh: () => void) {
     g.add(m);
     return m;
   }
+
+  const spread = stationery(card, refresh);
+  for (const side of [-1, 1]) {
+    const page = label(
+      side < 0 ? left : right,
+      spread,
+      side * 2.5,
+      0.004,
+      0,
+      4.9,
+      depth - 0.02,
+    );
+    page.rotation.x = -pi / 2;
+    page.material.opacity = card.bg.startsWith("p:") ? 0.52 : 0.86;
+
+    page.renderOrder = -2;
+    const uv = page.geometry.attributes.uv;
+    for (let i = 0; i < uv.count; i++)
+      uv.setX(i, (uv.getX(i) + (side > 0 ? 1 : 0)) / 2);
+  }
   const art =
     card.coverArt ||
     [
@@ -164,7 +186,25 @@ export function construct(scene: T.Scene, card: Card, refresh: () => void) {
     for (const t of [-1, 1])
       star(exterior, s * 1.98, t * (depth / 2 - 0.52), 0.04, 0.16);
   }
-  if (card.cover === 1 || card.cover === 4)
+  if (card.cover === 0) {
+    const rim = drum(exterior, 0, 0.54, 0.038, 1.84, 0.023, gold, 1.84, 64);
+    rim.rotation.x = pi / 2;
+    drum(exterior, 0, 0.54, 0.056, 1.76, 0.02, cream, 1.76, 64).rotation.x =
+      pi / 2;
+  }
+  if (card.cover === 4)
+    for (let i = 0; i < 16; i++) {
+      const a = (pi * i) / 8;
+      star(
+        exterior,
+        1.88 * Math.cos(a),
+        0.54 + 1.88 * Math.sin(a),
+        0.04,
+        i % 2 ? 0.063 : 0.125,
+        gold,
+      );
+    }
+  if (card.cover === 1)
     for (let k = 0; k < 10; k++)
       star(
         exterior,
@@ -461,71 +501,115 @@ export function construct(scene: T.Scene, card: Card, refresh: () => void) {
       cut(g, 0, 3.86, 0, arc, "#ffe298");
     });
   }
-  const textItems = card.items.filter((item) => item.kind === "text");
-  card.items.forEach((item) => {
-    // The original six editions included flat copies of their buildings.
-    if (
-      card.structure === undefined &&
-      item.kind === "sticker" &&
-      [51, 22, 78, 14, 83].includes(item.x) &&
-      item.src.startsWith("px:")
-    )
-      return;
-    if (item.kind === "text" && item.src === card.title) return;
-    const x = (item.x - 50) * 0.085,
-      z = (item.depth - 1.4) * 0.86 + (item.y - 50) * 0.019;
-    if (item.kind === "gift") {
+  const pieces: T.Group[] = [];
+
+  const fixed = motions.length;
+  function decorate(items: Card["items"], ink: string) {
+    // Editing a sticker must not rebuild the towers and scenery.
+    for (const piece of pieces) {
+      piece.removeFromParent();
+      piece.traverse((o) => {
+        if (o instanceof T.Mesh) {
+          o.geometry.dispose();
+          o.material.map?.dispose();
+          o.material.dispose();
+        }
+      });
+    }
+    pieces.length = 0;
+    gifts.length = 0;
+    motions.length = fixed;
+    items.forEach((item, index) => {
+      // The original six editions included flat copies of their buildings.
+      if (
+        card.structure === undefined &&
+        item.kind === "sticker" &&
+        [51, 22, 78, 14, 83].includes(item.x) &&
+        item.src.startsWith("px:")
+      )
+        return;
+
+      const x = (item.x - 50) * 0.085,
+        z = (item.depth - 1.5) * 1.18 + (item.y - 50) * 0.012 + index * 0.002;
       const pivot = hinge(
         x,
         z,
-        0.64,
+        0.61,
         (g) => {
-          box(g, 0, 0.34, 0, 0.7, 0.68, 0.66, ruby);
-          box(g, 0, 0.7, 0, 0.77, 0.13, 0.73, ruby);
-          box(g, 0, 0.39, 0, 0.13, 0.8, 0.76, gold);
-          box(g, 0, 0.39, 0, 0.78, 0.8, 0.11, gold);
-          for (const s of [-1, 1])
-            beam(g, 0, 0.79, 0.21 * s, 0.94, 0, 0.09, gold);
+          if (item.kind === "gift") {
+            const wrap = wraps.find((w) => w.id === item.src) ?? wraps[0];
+            const paper = item.tint || wrap.paper,
+              band = wrap.ribbon;
+            box(g, 0, 0.34, 0, 0.7, 0.68, 0.66, paper);
+            box(g, 0, 0.7, 0, 0.77, 0.13, 0.73, paper);
+            box(g, 0, 0.39, 0, 0.13, 0.8, 0.76, band);
+            box(g, 0, 0.39, 0, 0.78, 0.8, 0.11, band);
+            for (const s of [-1, 1]) {
+              beam(g, 0, 0.79, 0.21 * s, 0.94, 0, 0.09, band);
+              for (let j = 0; j < 3; j++) {
+                if (wrap.motif === "dots")
+                  drum(
+                    g,
+                    0.21 * s,
+                    0.115 + j * 0.196,
+                    0.334,
+                    0.034,
+                    0.012,
+                    band,
+                  ).rotation.x = pi / 2;
+                if (wrap.motif === "plaid")
+                  box(g, 0, 0.115 + j * 0.196, 0.334, 0.7, 0.025, 0.012, band);
+                if (wrap.motif === "stripe")
+                  beam(
+                    g,
+                    0.08 * s,
+                    0.03 + j * 0.194,
+                    0.34 * s,
+                    0.19 + j * 0.194,
+                    0.34,
+                    0.038,
+                    band,
+                  );
+              }
+            }
+            g.rotation.y = (item.angle * pi) / 180;
+          } else {
+            const { map, ratio } = printPiece(item, ink, refresh);
+            const w = Math.min(
+                item.size *
+                  (item.kind === "text"
+                    ? item.frame === 1
+                      ? 0.68
+                      : 0.32
+                    : 0.078),
+                4 / ratio,
+              ),
+              h = w * ratio;
+            const m = label(g, map, 0, h / 2, 0.055, w, h);
+            m.rotation.z = (-item.angle * pi) / 180;
+            m.position.y =
+              (Math.abs(Math.sin(m.rotation.z)) * w +
+                Math.abs(Math.cos(m.rotation.z)) * h) /
+              2;
+            if (item.flip) m.scale.x = -1;
+          }
         },
         0,
-        item.size / 15,
+        item.kind === "gift" ? item.size / 15 : 1,
       );
-      pivot.userData.note = item.secret || "A little surprise for you";
-      gifts.push(pivot);
-    } else if (item.kind === "text") {
-      const title = label(
-        left,
-        print(item.src, item.tint || ink),
-        -2.46,
-        0.04,
-        depth / 2 - 0.6 - textItems.indexOf(item) * 0.46,
-        3.88,
-        0.46,
-      );
-      title.rotation.x = -pi / 2;
-    } else {
-      const size = item.size * 0.078;
-      hinge(x, z, 0.57, (g) => {
-        const m = label(
-          g,
-          loader.load(
-            item.kind === "photo" ? item.src : sticker(item.src, item.tint),
-            refresh,
-          ),
-          0,
-          size / 2,
-          0.05,
-          size,
-          size,
-        );
-        m.rotation.z = (-item.angle * pi) / 180;
-        if (item.flip) m.scale.x = -1;
-        if (item.kind === "photo")
-          box(g, 0, size * 0.45, 0, size * 1.08, size * 1.2, 0.04, ivory);
-      });
-    }
-  });
+      if (item.kind === "gift" && item.flip) pivot.scale.x = -1;
+      pivot.userData.index = index;
+      pieces.push(pivot);
+      if (item.kind === "gift") {
+        pivot.userData.note = item.secret || "A little surprise for you";
+        gifts.push(pivot);
+      }
+    });
+  }
+  decorate(card.items, card.ink);
   return {
+    decorate,
+    pieces,
     tick: populate(root, card, id, depth),
     root,
     gifts,

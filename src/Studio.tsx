@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 const MiniBook = lazy(() => import("./PopBook"));
-import { Cover, covers, emblems } from "./Cover";
+import { covers, emblems } from "./Cover";
 import { BookOpen, Layers } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -34,7 +34,8 @@ import {
 } from "lucide-react";
 import {
   tables,
-  shapes,
+  pictureLink,
+  readLink,
   templates,
   frames,
   fonts,
@@ -59,19 +60,17 @@ import {
   textures,
   patterns,
   scenes,
-  windowShapes,
-  windowMask,
   stickerName,
   isSticker,
 } from "./art";
-import { Stage } from "./Stage";
+
 import Viewer from "./Viewer";
 import ColorWheel from "./ColorWheel";
 
 const steps = [
   ["start", "Start", LayoutTemplate, "Choose your pop-up"],
   ["cover", "Cover", BookOpen, "Design the cover"],
-  ["backdrop", "Backdrop", ImageIcon, "Paint the background"],
+  ["backdrop", "Backdrop", ImageIcon, "Design the pages"],
   ["stickers", "Stickers", Sticker, "Decorate"],
   ["photos", "Photos", Camera, "Add your pictures"],
   ["presents", "Presents", Gift, "Hide little presents"],
@@ -165,6 +164,7 @@ export default function Studio({ home }: { home: () => void }) {
     set(next);
     select((a) => (a < next.items.length ? a : -1));
     share("");
+    say("");
     rerender((n) => n + 1);
   }
   const undo = () => travel(past, future),
@@ -192,8 +192,11 @@ export default function Studio({ home }: { home: () => void }) {
   }, []);
 
   function update(change: Partial<Card>, force = false) {
+    say("");
     record(force);
-    set((c) => ({ ...c, ...change }));
+    const next = { ...latest.current, ...change };
+    latest.current = next;
+    set(next);
     share("");
   }
   function edit(index: number, changes: Partial<Layer>) {
@@ -204,6 +207,7 @@ export default function Studio({ home }: { home: () => void }) {
     });
   }
   function add(item: Layer) {
+    if (tab === "cover") open("layers");
     if (latest.current.items.length >= 40)
       return say("Up to 40 things per card.");
     record(true);
@@ -211,8 +215,8 @@ export default function Studio({ home }: { home: () => void }) {
     update({ items: [...latest.current.items, item] });
   }
   const spot = (n = latest.current.items.length) => [
-    26 + ((n * 23) % 48),
-    34 + ((n * 17) % 40),
+    [50, 94, 6, 72, 50][n % 5],
+    [77, 55, 48, 68, 71][n % 5],
   ];
   function addSticker(src: string, x?: number, y?: number) {
     const [sx, sy] = spot();
@@ -223,6 +227,7 @@ export default function Studio({ home }: { home: () => void }) {
         x ?? sx,
         y ?? sy,
         src.startsWith("sb:tape") ? 30 : 20,
+        { depth: 3 },
       ),
     );
   }
@@ -235,6 +240,7 @@ export default function Studio({ home }: { home: () => void }) {
         const src = await photo(f);
         add(
           layer("photo", src, x ?? sx, y ?? sy, frame === 4 ? 16 : 26, {
+            depth: 3,
             frame,
             caption: frame === 1 ? "" : undefined,
             angle: frame === 2 ? -4 : frame === 1 ? 3 : 0,
@@ -247,13 +253,13 @@ export default function Studio({ home }: { home: () => void }) {
   }
   function addGift(src: string) {
     const [sx, sy] = spot();
-    add(layer("gift", src, sx, sy, 13, { depth: 1, secret: "" }));
+    add(layer("gift", src, sx, sy, 13, { depth: 3, secret: "" }));
   }
   function addNote() {
     const [sx, sy] = spot();
     add(
       layer("text", "Write your note here…", sx, sy, 3.4, {
-        depth: 2,
+        depth: 3,
         font: 1,
         frame: 1,
         angle: -3,
@@ -266,7 +272,9 @@ export default function Studio({ home }: { home: () => void }) {
         "text",
         words,
         50,
-        30 + ((latest.current.items.length * 11) % 40),
+        91 -
+          (latest.current.items.filter((i) => i.kind === "text").length % 3) *
+            28,
         8,
         {
           depth: 3,
@@ -349,6 +357,10 @@ export default function Studio({ home }: { home: () => void }) {
     return () => removeEventListener("keydown", listen);
   }, []);
 
+  const inspector = useRef<HTMLFieldSetElement>(null);
+  useEffect(() => {
+    if (active >= 0) inspector.current?.parentElement?.scrollTo(0, 0);
+  }, [active]);
   const picker = useRef<HTMLInputElement>(null);
   const order = card.items
     .map((_, i) => i)
@@ -408,9 +420,64 @@ export default function Studio({ home }: { home: () => void }) {
     </div>
   );
 
+  const [packing, pack] = useState(false);
+  const prompt = useRef<HTMLDialogElement>(null);
+  async function send(include: boolean) {
+    prompt.current?.close();
+    pack(true);
+    share("");
+    say("");
+    try {
+      const url = include ? await pictureLink(card) : link(card);
+      if (latest.current !== card) return;
+      if (url.length > 15900 || !readLink(url))
+        return say(
+          "This design cannot fit into a link. Try fewer pictures or shorter notes.",
+        );
+      share(url);
+      say(
+        [
+          include
+            ? "Small pictures included. Copy the full link."
+            : hasLocalImages(card)
+              ? "Pictures omitted by choice."
+              : "",
+          quiet ? quiet + " empty present(s)." : "",
+        ]
+          .filter(Boolean)
+          .join(" "),
+      );
+    } catch {
+      say(
+        "Could not fit the pictures. Try fewer pictures or send without them.",
+      );
+    } finally {
+      pack(false);
+    }
+  }
   if (preview) return <Viewer card={card} close={() => play(false)} />;
   return (
     <div className="studio">
+      <dialog className="sendChoice" ref={prompt}>
+        <button
+          className="icon"
+          aria-label="Cancel"
+          onClick={() => prompt.current?.close()}
+        >
+          <X />
+        </button>
+        <h2>Send your pictures too?</h2>
+        <p>
+          Anyone with the link can see the pictures you include. Small copies
+          are stored in the link itself, so it will be longer.
+        </p>
+        <button className="berry" onClick={() => send(true)}>
+          Include pictures
+        </button>
+        <button className="chip" onClick={() => send(false)}>
+          Short link without pictures
+        </button>
+      </dialog>
       <div className="bar">
         <button className="chip" onClick={home}>
           <ArrowLeft /> <span>Home</span>
@@ -446,23 +513,12 @@ export default function Studio({ home }: { home: () => void }) {
           </button>
           <button
             className="berry"
-            onClick={() => {
-              const url = link(card);
-              if (url.length > 15900)
-                return say(
-                  "This design is too large to share. Shorten a note or remove a few pieces.",
-                );
-              share(url);
-              say(
-                hasLocalImages(card)
-                  ? "Photos stay on your device, so this link leaves them out."
-                  : quiet
-                    ? `${quiet} present${quiet > 1 ? "s have" : " has"} no message yet.`
-                    : "",
-              );
-            }}
+            disabled={packing}
+            onClick={() =>
+              hasLocalImages(card) ? prompt.current?.showModal() : send(false)
+            }
           >
-            <Send /> Send
+            <Send /> {packing ? "Preparing…" : "Send"}
           </button>
         </div>
       </div>
@@ -530,7 +586,8 @@ export default function Studio({ home }: { home: () => void }) {
           className={"canvas" + (dropping ? " dropping" : "")}
           style={{ background: tables[card.table][1] }}
           onPointerDown={(e) => {
-            if (!(e.target as Element).closest(".item, .dock")) select(-1);
+            if (!(e.target as Element).closest(".worldCanvas, .dock"))
+              select(-1);
           }}
           onDragOver={(e) => {
             e.preventDefault();
@@ -541,7 +598,7 @@ export default function Studio({ home }: { home: () => void }) {
             e.preventDefault();
             hover(false);
             const box = e.currentTarget
-              .querySelector(".card")
+              .querySelector(".worldCanvas")
               ?.getBoundingClientRect();
             if (!box) return;
             const x = clamp(((e.clientX - box.left) / box.width) * 100, 0, 100),
@@ -552,41 +609,22 @@ export default function Studio({ home }: { home: () => void }) {
               addPhotos(e.dataTransfer.files, x, y);
           }}
         >
-          <div
-            className={
-              card.mode === "stage" && tab === "start" ? "fit liveBook" : "fit"
-            }
-            style={
-              { "--ratio": shapes[card.shape].ratio } as React.CSSProperties
-            }
-          >
-            {card.mode === "stage" && tab === "start" ? (
-              <Suspense fallback={<p>Opening your book…</p>}>
-                <MiniBook card={card} embedded />
-              </Suspense>
-            ) : tab === "cover" ? (
-              <div
-                className="coverDemo card"
-                style={{ aspectRatio: shapes[card.shape].ratio }}
-              >
-                <Stage card={card} />
-                <div className="cover">
-                  <Cover card={card} open={() => play(true)} />
-                </div>
-              </div>
-            ) : (
-              <Stage
+          <div className="fit liveBook">
+            <Suspense fallback={<p>Opening your book…</p>}>
+              <MiniBook
                 card={card}
+                embedded
+                closed={tab === "cover"}
                 edit={{
                   active,
-                  select: (n) => {
+                  select,
+                  move: (i, change) => {
                     stamp.current = 0;
-                    select(n);
+                    edit(i, change);
                   },
-                  change: edit,
                 }}
               />
-            )}
+            </Suspense>
           </div>
           {current ? (
             <div
@@ -689,18 +727,16 @@ export default function Studio({ home }: { home: () => void }) {
             </div>
           ) : (
             <p className="hint">
-              {tab === "start" && card.mode === "stage"
-                ? "Drag to rotate · Preview to unfold"
-                : tab === "cover"
-                  ? "Tap the cover to preview"
-                  : "Drag to move · corner dot resizes · top dot turns"}
+              {tab === "cover"
+                ? "Drag to turn the cover · Preview to open"
+                : "Drag a piece to move it · Drag the table to rotate"}
             </p>
           )}
         </section>
 
-        <div className="panel">
+        <div className="panel" key={tab}>
           {current && (
-            <fieldset className="inspector">
+            <fieldset className="inspector" ref={inspector}>
               <div className="legend">
                 {thumb(current) ? (
                   <img src={thumb(current)} alt="" />
@@ -934,9 +970,7 @@ export default function Studio({ home }: { home: () => void }) {
                     <button
                       key={s}
                       aria-pressed={(card.cover ?? 0) === i}
-                      onClick={() =>
-                        update({ cover: i, coverArt: undefined }, true)
-                      }
+                      onClick={() => update({ cover: i }, true)}
                     >
                       {s}
                     </button>
@@ -1130,22 +1164,9 @@ export default function Studio({ home }: { home: () => void }) {
                     ))}
                 </div>
                 <p className="note">
-                  Add stickers, photos and presents in the other tabs. Come back
-                  here to see them in 3D.
+                  Drag decorations directly on the pages. Use Layers to select a
+                  hidden piece.
                 </p>
-                <h4>Card shape</h4>
-                <div className="shapes">
-                  {shapes.map((s, i) => (
-                    <button
-                      key={s.name}
-                      aria-pressed={card.shape === i}
-                      onClick={() => update({ shape: i }, true)}
-                    >
-                      <i style={{ aspectRatio: s.ratio }} />
-                      {s.name}
-                    </button>
-                  ))}
-                </div>
               </>
             )}
 
@@ -1282,36 +1303,7 @@ export default function Studio({ home }: { home: () => void }) {
                     )}
                   </div>
                 )}
-                {card.mode !== "stage" && (
-                  <>
-                    <h4>Paper layers</h4>
-                    <p className="note">
-                      Your card opens into layers of paper, one behind the
-                      other. Choose the window cut into them.
-                    </p>
-                    <div className="windows">
-                      {windowShapes.map((w, i) => (
-                        <button
-                          key={w}
-                          aria-pressed={card.window === i}
-                          onClick={() => update({ window: i }, true)}
-                        >
-                          <i
-                            style={{
-                              background: card.paper,
-                              maskImage: i ? windowMask(i, 1, 14) : undefined,
-                              WebkitMaskImage: i
-                                ? windowMask(i, 1, 14)
-                                : undefined,
-                              opacity: i ? 1 : 0.25,
-                            }}
-                          />
-                          {w}
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
+
                 <div className="wheels">
                   <ColorWheel
                     label="Paper & cover"
@@ -1372,6 +1364,7 @@ export default function Studio({ home }: { home: () => void }) {
                     const [sx, sy] = spot();
                     add(
                       layer("photo", await photo(files[0], 600), sx, sy, 22, {
+                        depth: 3,
                         frame: 0,
                       }),
                     );
@@ -1417,8 +1410,8 @@ export default function Studio({ home }: { home: () => void }) {
                   You can also drop pictures on the card or paste them.
                 </p>
                 <p className="note warm">
-                  Photos stay on this device. Shared links leave them out for
-                  now.
+                  When sending, choose whether to include small copies in the
+                  link. Anyone with that link can see them.
                 </p>
               </>
             )}

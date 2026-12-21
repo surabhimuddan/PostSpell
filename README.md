@@ -23,14 +23,14 @@ Pick one of ten pop-ups in **Start**. Under **Little lives**, switch walkers, bu
 - `src/celebrations.ts` builds the birthday box, rainbow slice, peach cake and bouquet.
 - `src/paper.ts` builds the geometry and batches details that move together.
 
-The folding motion is art-directed. Meshes pivot and change scale as the covers separate. The scene is not a printable paper mechanism. The flat decorating tools place extra pieces. Individual architectural parts belong to their selected design.
+The folding motion is art-directed. Meshes pivot and change scale as the covers separate. The scene is not a printable paper mechanism. Drag a piece on the 3D spread to place it, or select it from Layers. Individual architectural parts belong to their selected design.
 
 After building, run `node fold-test.mjs` to check the halfway position, letter, folding and reopening with reduced motion.
 
 ## What you can make
 
-- **Start with a pop-up.** Choose portrait, landscape or square pages. The original tunnel cards remain readable through existing links.
-- **Backdrops.** Plain colour, two-colour gradient, paper textures (cardstock, kraft, linen, watercolour, felt), patterns (plaid, gingham, dots, stripes, snow, hearts, stars), painted scenes, or your own picture. Front layers get a paper frame with a classic, arched, scalloped or round window cut out.
+- **Start with a pop-up.** Choose a scene from Start in the editor. The original tunnel cards remain readable through existing links.
+- **Backdrops.** Plain colour, two-colour gradient, paper textures (cardstock, kraft, linen, watercolour, felt), patterns (plaid, gingham, dots, stripes, snow, hearts, stars), painted scenes, or your own picture. A continuous print covers both pages.
 - **Stickers.** Four drawers: watercolour, vintage scrapbook (washi tape, stamps, tickets, tags), cute doodles and the original vintage cutouts. Click to add or drag onto the card.
 - **Photos.** From your gallery or files, or drop/paste them in. Frames: plain, polaroid with a caption, taped snapshot, round locket, film strip (up to three shots), postage stamp and pavilion. Pick a frame to open the image picker, then replace the photo in the inspector.
 - **Hidden presents.** Pick a wrapping, write a secret message and tuck the present anywhere, even behind something on a back layer. Tap each gift in the 3D view to read its message.
@@ -49,7 +49,7 @@ Install Node 22.12+ and run `npm ci`, then `npm run dev`. Open the address Vite 
 
 With Chrome installed, run `node smoke.mjs` after building (set `CHROME_PATH` to use another Chromium). At a desktop and a phone width, it builds a card (backdrop, stickers with undo/redo, a polaroid, a present, text), sends it, opens the link as the receiver, unwraps the present and checks the draft survives a reload. It also checks that a broken link shows the lost-card page.
 
-Run node check-links.mjs for legacy and compact links. Run node edition-test.mjs after building to test covers, ordering, rotation and photo insertion at two screen sizes.
+Run `node studio-test.mjs` for all ten pop-ups, direct 3D dragging, gift editing and preview. Run node check-links.mjs for legacy and compact links. Run node edition-test.mjs after building to test covers, ordering, rotation and photo insertion at two screen sizes.
 
 ## How it works
 
@@ -58,7 +58,8 @@ Run node check-links.mjs for legacy and compact links. Run node edition-test.mjs
 - `src/main.tsx` routes between the home page, studio and receiver, and draws the home page. The hero painting moves: discs of the painting slowly turn around each star and spiral (the centre faster than the rim) as separate GPU layers. Motion stops for reduced-motion users.
 - `src/card.ts` holds the card format (version 2), shapes, frames, fonts, tables, weather, templates, link encoding and photo compression. Old version-1 links are upgraded on open.
 - `src/art.ts` makes the stickers, wrappings, textures, patterns, painted scenes and window masks as SVG data URIs. `src/art.generated.ts` holds the Fluent Emoji shapes the watercolour and doodle stickers are painted from. Regenerate it with `node scripts/build-art.mjs`.
-- `src/Stage.tsx` draws a card's layers. The studio uses it flat with drag, resize and rotate handles; the receiver uses it inside the tunnel book.
+- `src/Stage.tsx` draws a card's layers. This supports older tunnel book links.
+- `src/prints.ts` draws the paper, stickers, photo frames and notes on canvas textures for Three.js.
 - `src/Studio.tsx` is the editor (Start, Cover, Backdrop, Stickers, Photos, Presents, Words, Layers, Finish). Selecting an item opens a toolbar and an inspector. Undo/redo covers every edit, and the draft is kept in local storage.
 - Shortcuts with an item selected: arrows nudge (Shift for more), `+`/`-` size, `[`/`]` rotate, Ctrl+D duplicate, Delete remove, Esc deselect, Ctrl+Z / Ctrl+Shift+Z undo and redo.
 - `src/ColorWheel.tsx` is the colour picker.
@@ -69,7 +70,7 @@ Run node check-links.mjs for legacy and compact links. Run node edition-test.mjs
 
 Import surabhimuddan/PostSpell on Vercel Hobby, select main and Vite, keep the root directory and deploy. No environment variables are needed.
 
-Compact #s= links store differences from the frozen designs in src/stamps-v1.json. Keep these snapshots and their order unchanged so existing links stay readable. Original #open= links are also supported. Anyone with the link can read it, including the presents' messages. Photos and your own backdrop or sticker images stay on your device: links leave them out, and the studio says so when you send. Create links from the deployed site; localhost links only work on your machine. Large photos can fill local storage, which ends the draft's autosave.
+Compact #s= links store differences from the frozen designs in src/stamps-v1.json. Keep these snapshots and their order unchanged so existing links stay readable. Original #open= links are also supported. Anyone with the link can read it, including the presents' messages. When you send a card with imported images, choose a shorter link without them or include reduced WebP copies in the URL fragment. The full URL must fit under 15,900 characters. Some messaging apps truncate long links. No images are uploaded to a storage service. Create links from the deployed site; localhost links only work on your machine. Large photos can fill local storage, which ends the draft's autosave.
 
 ## Credits
 

@@ -7,14 +7,49 @@ import { X, RotateCcw, Mail, Minus, Plus, BookOpen } from "lucide-react";
 import "./popup.css";
 
 export default function PopBook({
-  card,
+  card: source,
+  closed = false,
+  edit,
   close,
   embedded = false,
 }: {
   card: Card;
+  closed?: boolean;
+  edit?: {
+    active: number;
+    select: (i: number) => void;
+    move: (i: number, p: { x: number; y: number; depth: number }) => void;
+  };
   close?: () => void;
   embedded?: boolean;
 }) {
+  const [draft, setDraft] = useState(source);
+  const card = embedded ? draft : source;
+  const editing = useRef(edit);
+  editing.current = edit;
+  const focus = useRef<() => void>(() => {});
+  useEffect(() => {
+    focus.current();
+  }, [edit?.active]);
+  useEffect(() => {
+    if (embedded) {
+      const timer = setTimeout(() => setDraft(source), 95);
+      return () => clearTimeout(timer);
+    }
+  }, [source, embedded]);
+  const device = useRef<T.WebGLRenderer | null>(null);
+  const view = useRef({ yaw: 0, pitch: 0, panX: 0, panY: 0, zoom: 1 });
+  useEffect(
+    () => () => {
+      device.current?.dispose();
+      device.current = null;
+    },
+    [],
+  );
+
+  const [found, mark] = useState<number[]>([]);
+  const giftCount = card.items.filter((i) => i.kind === "gift").length;
+  const redrawCard = useRef<(next: Card) => void>(() => {});
   const host = useRef<HTMLDivElement>(null);
   const controls = useRef({
     play: (_to: number) => {},
@@ -30,7 +65,10 @@ export default function PopBook({
     fail(false);
     let renderer: T.WebGLRenderer;
     try {
-      renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+      renderer = device.current ??= new T.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+      });
     } catch {
       fail(true);
       return;
@@ -65,16 +103,12 @@ export default function PopBook({
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
-    const pose = { v: embedded ? 1 : 0 };
+    const pose = { v: embedded && !closed ? 1 : 0 };
     let disposed = false,
-      frame = 0,
-      yaw = 0,
-      pitch = 0,
-      zoom = 1;
+      frame = 0;
+    let { yaw, pitch, zoom, panX, panY } = view.current;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    let timer = 0,
-      panX = 0,
-      panY = 0;
+    let timer = 0;
     reduced.addEventListener("change", refresh);
     function draw() {
       frame = 0;
@@ -110,6 +144,22 @@ export default function PopBook({
       if (!frame && !disposed) frame = requestAnimationFrame(draw);
     }
     const book = construct(scene, card, refresh);
+
+    const selection = new T.Box3Helper(new T.Box3(), 0xec9232);
+    selection.visible = false;
+    if (embedded) scene.add(selection);
+    function highlight() {
+      const piece = book.pieces.find(
+        (p) => p.userData.index === editing.current?.active,
+      );
+      selection.visible = !!piece && !closed;
+      if (piece) {
+        book.root.updateMatrixWorld(true);
+        selection.box.setFromObject(piece).expandByScalar(0.045);
+      }
+      refresh();
+    }
+    focus.current = highlight;
     function update() {
       book.pose(pose.v);
       renderer.shadowMap.needsUpdate = true;
@@ -158,7 +208,44 @@ export default function PopBook({
       const [a, b] = [...pointers.values()];
       return a.distanceTo(b);
     };
+
+    function cast(e: PointerEvent) {
+      const rect = el.getBoundingClientRect(),
+        ray = new T.Raycaster();
+      ray.setFromCamera(
+        new T.Vector2(
+          ((e.clientX - rect.left) * 2) / rect.width - 1,
+          1 - ((e.clientY - rect.top) * 2) / rect.height,
+        ),
+        camera,
+      );
+      return ray;
+    }
+    const plane = new T.Plane(new T.Vector3(0, 1, 0), -0.28);
+    let moving: { piece: T.Group; offset: T.Vector3 } | null = null;
     el.onpointerdown = (e) => {
+      if (
+        embedded &&
+        !closed &&
+        editing.current &&
+        !e.shiftKey &&
+        pointers.size === 0
+      ) {
+        const ray = cast(e);
+        const hit = ray.intersectObjects(book.pieces, true)[0];
+        let target: T.Object3D | undefined = hit?.object;
+        while (target && target.userData.index === undefined)
+          target = target.parent ?? undefined;
+        editing.current.select(target?.userData.index ?? -1);
+        if (target) {
+          const point = ray.ray.intersectPlane(plane, new T.Vector3());
+          if (point)
+            moving = {
+              piece: target as T.Group,
+              offset: target.position.clone().sub(point),
+            };
+        }
+      }
       el.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, new T.Vector2(e.clientX, e.clientY));
       drag = {
@@ -175,6 +262,11 @@ export default function PopBook({
     el.onpointermove = (e) => {
       if (!drag || !pointers.has(e.pointerId)) return;
       if (pointers.size > 1) {
+        if (moving) {
+          moving = null;
+          book.pose(pose.v);
+          highlight();
+        }
         const before = distance();
         const last = pointers.get(e.pointerId)!;
         pan(e.clientX - last.x, e.clientY - last.y, 0.5);
@@ -185,7 +277,15 @@ export default function PopBook({
       pointers.get(e.pointerId)!.set(e.clientX, e.clientY);
       const dx = e.clientX - drag.x,
         dy = e.clientY - drag.y;
-      if (e.shiftKey) pan(dx, dy);
+      if (moving) {
+        const point = cast(e).ray.intersectPlane(plane, new T.Vector3());
+        if (point) {
+          point.add(moving.offset);
+          moving.piece.position.x = T.MathUtils.clamp(point.x, -4.25, 4.25);
+          moving.piece.position.z = T.MathUtils.clamp(point.z, -2.37, 2.37);
+          highlight();
+        }
+      } else if (e.shiftKey) pan(dx, dy);
       else {
         yaw -= dx * 0.009;
         pitch = T.MathUtils.clamp(pitch + dy * 0.007, -0.4, 1);
@@ -199,7 +299,26 @@ export default function PopBook({
     };
     el.onpointerup = (e) => {
       pointers.delete(e.pointerId);
-      if (drag && drag.distance < 6) {
+
+      if (moving) {
+        const { piece } = moving;
+        if (drag && drag.distance >= 2) {
+          const index = piece.userData.index,
+            z = piece.position.z - index * 0.002;
+          const depth = T.MathUtils.clamp(Math.round(z / 1.18 + 1.5), 0, 3);
+          editing.current?.move(index, {
+            x: Math.round(50 + piece.position.x / 0.085),
+            depth,
+            y: T.MathUtils.clamp(
+              Math.round(50 + (z - (depth - 1.5) * 1.18) / 0.012),
+              0,
+              100,
+            ),
+          });
+        }
+        moving = null;
+      }
+      if (!embedded && drag && drag.distance < 6) {
         if (pose.v === 0) play(1);
         else {
           const rect = el.getBoundingClientRect(),
@@ -213,6 +332,11 @@ export default function PopBook({
           );
           for (const gift of book.gifts)
             if (ray.intersectObject(gift, true).length) {
+              mark((previous) =>
+                previous.includes(gift.userData.index)
+                  ? previous
+                  : [...previous, gift.userData.index],
+              );
               read(gift.userData.note);
               break;
             }
@@ -221,16 +345,34 @@ export default function PopBook({
       drag = null;
     };
     el.onpointercancel = () => {
+      moving = null;
+      book.pose(pose.v);
+      highlight();
       drag = null;
       pointers.clear();
     };
-    if (!embedded)
-      el.onwheel = (e) => {
-        e.preventDefault();
-        orbit(0, -e.deltaY * 0.001);
-      };
+    el.onwheel = (e) => {
+      e.preventDefault();
+      orbit(0, -e.deltaY * 0.001);
+    };
+
+    let items = card.items,
+      ink = card.ink;
+
+    redrawCard.current = (next) => {
+      if (items === next.items && ink === next.ink) return;
+      items = next.items;
+      ink = next.ink;
+      book.decorate(items, ink);
+      update();
+      highlight();
+    };
     update();
+    highlight();
     return () => {
+      view.current = { yaw, pitch, zoom, panX, panY };
+      selection.dispose();
+      focus.current = () => {};
       disposed = true;
       window.clearTimeout(timer);
       reduced.removeEventListener("change", refresh);
@@ -251,10 +393,31 @@ export default function PopBook({
         }
       });
       sun.shadow.dispose();
-      renderer.dispose();
+      redrawCard.current = () => {};
+      renderer.renderLists.dispose();
       renderer.domElement.remove();
     };
-  }, [card, embedded]);
+  }, [
+    card.structure,
+    card.shape,
+    card.bg,
+    card.bgA,
+    card.bgB,
+    card.bgImg,
+    card.cover,
+    card.coverArt,
+    card.coverFont,
+    card.coverColor,
+    card.title,
+    card.paper,
+    card.life,
+    card.speed,
+    embedded,
+    closed,
+  ]);
+  useEffect(() => {
+    redrawCard.current(card);
+  }, [card]);
   return (
     <div className="paperWorld" style={{ background: tables[card.table][1] }}>
       <div ref={host} className="worldCanvas" />
@@ -268,7 +431,7 @@ export default function PopBook({
             <Mail /> Make yours
           </a>
         ))}
-      {!embedded && card.weather !== 0 && progress === 1 && (
+      {card.weather !== 0 && progress === 1 && (
         <div className={"weather w" + card.weather}>
           {Array.from({ length: 23 }, (_, i) => (
             <span
@@ -326,8 +489,12 @@ export default function PopBook({
               </div>
               <div className="bookTools">
                 <small>
-                  Drag to rotate · pinch to zoom · two fingers or Shift-drag to
-                  pan
+                  {giftCount > 0 && (
+                    <>
+                      {found.length} of {giftCount} gifts found ·{" "}
+                    </>
+                  )}
+                  Drag to rotate · Pinch to zoom
                 </small>
                 <div>
                   <button

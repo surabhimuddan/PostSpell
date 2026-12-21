@@ -923,3 +923,36 @@
     display: none;
   }
 }
+
+.studio .canvas:has(.liveBook) {
+  padding: 0;
+}
+.sendChoice {
+  margin: auto;
+  width: min(92vw, 380px);
+  padding: 28px;
+  color: #43281f;
+  background: #fff9ed;
+  border: 0;
+  border-radius: 20px;
+  box-shadow: 0 24px 70px #27130d44;
+}
+.sendChoice::backdrop {
+  background: #27130d80;
+}
+.sendChoice .icon {
+  float: right;
+}
+.sendChoice h2 {
+  font: 600 28px var(--serif);
+}
+.sendChoice p {
+  line-height: 1.5;
+  margin: 15px 0;
+}
+.sendChoice .chip,
+.sendChoice .berry {
+  width: 100%;
+  justify-content: center;
+  margin-top: 8px;
+}

@@ -112,3 +112,35 @@
     padding: 6px;
   }
 }
+
+.bookTools small {
+  max-width: 94vw;
+  white-space: normal;
+  line-height: 1.45;
+}
+@media (max-width: 550px) {
+  .bookTools {
+    width: min(94vw, 385px);
+  }
+  .bookTools > div {
+    padding: 10px 6px;
+    gap: 6px;
+  }
+  .bookTools button {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .bookTools input {
+    min-width: 40px;
+  }
+  .bookTools small {
+    font-size: 11px;
+  }
+  .paperWorld .exit,
+  .paperWorld .orbitBar {
+    font-size: 11px;
+  }
+  .paperWorld .orbitBar {
+    right: 6px;
+  }
+}
