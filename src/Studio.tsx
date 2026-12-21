@@ -1,3 +1,5 @@
+import { Cover, covers, emblems } from "./Cover";
+import { BookOpen, Layers } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import {
   Eye,
@@ -64,11 +66,13 @@ import ColorWheel from "./ColorWheel";
 
 const steps = [
   ["start", "Start", LayoutTemplate, "Choose a shape & template"],
+  ["cover", "Cover", BookOpen, "Design the cover"],
   ["backdrop", "Backdrop", ImageIcon, "Paint the background"],
   ["stickers", "Stickers", Sticker, "Decorate"],
   ["photos", "Photos", Camera, "Add your pictures"],
   ["presents", "Presents", Gift, "Hide little presents"],
   ["words", "Words", Type, "Write something"],
+  ["layers", "Layers", Layers, "Arrange the layers"],
   ["finish", "Finish", PackageCheck, "Wrap it up"],
 ] as const;
 type Step = (typeof steps)[number][0];
@@ -135,7 +139,7 @@ export default function Studio({
     [url, share] = useState(""),
     [status, say] = useState(""),
     [occasion, filter] = useState("All"),
-    [stickerSet, pickSet] = useState("wc"),
+    [stickerSet, pickSet] = useState("px"),
     [frame, chooseFrame] = useState(1),
     [dropping, hover] = useState(false);
   const latest = useRef(card);
@@ -169,15 +173,26 @@ export default function Studio({
   const undo = () => travel(past, future),
     redo = () => travel(future, past);
 
-  useEffect(() => {
+  function saveDraft() {
     try {
-      localStorage.setItem(KEY, JSON.stringify(card));
+      localStorage.setItem(KEY, JSON.stringify(latest.current));
     } catch {
       say(
         "This draft is too big to save in the browser. Keep the tab open while you work.",
       );
     }
+  }
+  useEffect(() => {
+    const timer = setTimeout(saveDraft, 180);
+    return () => clearTimeout(timer);
   }, [card]);
+  useEffect(() => {
+    addEventListener("pagehide", saveDraft);
+    return () => {
+      removeEventListener("pagehide", saveDraft);
+      saveDraft();
+    };
+  }, []);
 
   function update(change: Partial<Card>, force = false) {
     record(force);
@@ -337,7 +352,20 @@ export default function Studio({
     return () => removeEventListener("keydown", listen);
   }, []);
 
-  const current = card.items[active];
+  const picker = useRef<HTMLInputElement>(null);
+  const order = card.items
+    .map((_, i) => i)
+    .sort((a, b) => card.items[b].depth - card.items[a].depth || b - a);
+  function reorder(from: number, depth: number, to?: number) {
+    if (!card.items[from] || from === to) return;
+    const sorted = order.slice().reverse();
+    const index = to === undefined ? sorted.length : sorted.indexOf(to);
+    const items = sorted.filter((i) => i !== from).map((i) => card.items[i]);
+    items.splice(index, 0, { ...card.items[from], depth });
+    update({ items }, true);
+    select(Math.min(index, items.length - 1));
+  }
+  const current = tab === "cover" ? undefined : card.items[active];
   const index = steps.findIndex((s) => s[0] === tab);
   const giftCount = card.items.filter((i) => i.kind === "gift").length;
   const quiet = card.items.filter(
@@ -422,7 +450,12 @@ export default function Studio({
           <button
             className="berry"
             onClick={() => {
-              share(link(card));
+              const url = link(card);
+              if (url.length > 15900)
+                return say(
+                  "This design is too large to share. Shorten a note or remove a few pieces.",
+                );
+              share(url);
               say(
                 hasLocalImages(card)
                   ? "Photos stay on your device, so this link leaves them out."
@@ -486,7 +519,10 @@ export default function Studio({
             <button
               key={id}
               aria-current={tab === id ? "step" : undefined}
-              onClick={() => open(id)}
+              onClick={() => {
+                select(-1);
+                open(id);
+              }}
             >
               <Icon />
               <span>{name}</span>
@@ -525,17 +561,29 @@ export default function Studio({
               { "--ratio": shapes[card.shape].ratio } as React.CSSProperties
             }
           >
-            <Stage
-              card={card}
-              edit={{
-                active,
-                select: (n) => {
-                  stamp.current = 0;
-                  select(n);
-                },
-                change: edit,
-              }}
-            />
+            {tab === "cover" ? (
+              <div
+                className="coverDemo card"
+                style={{ aspectRatio: shapes[card.shape].ratio }}
+              >
+                <Stage card={card} />
+                <div className="cover">
+                  <Cover card={card} open={() => play(true)} />
+                </div>
+              </div>
+            ) : (
+              <Stage
+                card={card}
+                edit={{
+                  active,
+                  select: (n) => {
+                    stamp.current = 0;
+                    select(n);
+                  },
+                  change: edit,
+                }}
+              />
+            )}
           </div>
           {current ? (
             <div
@@ -638,7 +686,9 @@ export default function Studio({
             </div>
           ) : (
             <p className="hint">
-              Drag to move · corner dot resizes · top dot turns
+              {tab === "cover"
+                ? "Tap the cover to preview"
+                : "Drag to move · corner dot resizes · top dot turns"}
             </p>
           )}
         </section>
@@ -729,6 +779,23 @@ export default function Studio({
                       </button>
                     ))}
                   </div>
+                  <label className="chip">
+                    Replace picture
+                    <input
+                      hidden
+                      type="file"
+                      accept="image/*"
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        if (f)
+                          try {
+                            edit(active, { src: await photo(f) });
+                          } catch {
+                            say("Unable to read that photo.");
+                          }
+                      }}
+                    />
+                  </label>
                   {current.frame === 1 && (
                     <label className="field">
                       <span>
@@ -854,8 +921,172 @@ export default function Studio({
               <h2>{steps[index][3]}</h2>
             </header>
 
+            {tab === "cover" && (
+              <>
+                <h4>Cover design</h4>
+                <div className="pills">
+                  {covers.map((s, i) => (
+                    <button
+                      key={s}
+                      aria-pressed={(card.cover ?? 0) === i}
+                      onClick={() =>
+                        update({ cover: i, coverArt: undefined }, true)
+                      }
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+                <label className="field">
+                  <span>Cover title</span>
+                  <input
+                    maxLength={40}
+                    value={card.title}
+                    onChange={(e) => update({ title: e.target.value })}
+                  />
+                </label>
+                <div className="pills">
+                  {fonts.map((f, i) => (
+                    <button
+                      key={f.name}
+                      style={{ fontFamily: f.css }}
+                      aria-pressed={(card.coverFont ?? 0) === i}
+                      onClick={() => update({ coverFont: i }, true)}
+                    >
+                      {f.name}
+                    </button>
+                  ))}
+                </div>
+                {Boolean(card.cover) && (
+                  <>
+                    <h4>Front illustration</h4>
+                    <div className="tray">
+                      {emblems.map((name) => (
+                        <button
+                          key={name}
+                          onClick={() =>
+                            update({ coverArt: "px:" + name }, true)
+                          }
+                        >
+                          <img alt={name} src={sticker("px:" + name)} />
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+                <ColorWheel
+                  label="Cover colour"
+                  value={card.coverColor || card.paper}
+                  onChange={(coverColor) => update({ coverColor })}
+                />
+              </>
+            )}
+            {tab === "layers" && (
+              <>
+                <p className="note">
+                  Front pieces appear first. Drag to reorder or use the arrows.
+                  Select a piece to edit it.
+                </p>
+                {!card.items.length && (
+                  <p>Add a sticker, photo or note to begin.</p>
+                )}
+                {[3, 2, 1, 0].map((d) => (
+                  <div
+                    className="stack"
+                    key={d}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      const from = e.dataTransfer.getData("layer");
+                      if (from !== "") reorder(+from, d);
+                    }}
+                  >
+                    <h4>{depths[d]}</h4>
+                    {order
+                      .filter((i) => card.items[i].depth === d)
+                      .map((i) => (
+                        <div
+                          className={"stackRow " + (active === i ? "on" : "")}
+                          key={i}
+                          draggable
+                          onDragStart={(e) =>
+                            e.dataTransfer.setData("layer", String(i))
+                          }
+                          onDrop={(e) => {
+                            e.stopPropagation();
+                            const from = e.dataTransfer.getData("layer");
+                            if (from !== "") reorder(+from, d, i);
+                          }}
+                        >
+                          <button onClick={() => select(i)}>
+                            {thumb(card.items[i]) ? (
+                              <img src={thumb(card.items[i])} alt="" />
+                            ) : (
+                              <Type />
+                            )}
+                            {label(card.items[i])}
+                          </button>
+                          {[-1, 1].map((dir) => (
+                            <button
+                              key={dir}
+                              aria-label={
+                                dir < 0 ? "Bring forward" : "Send backward"
+                              }
+                              disabled={
+                                order[order.indexOf(i) + dir] === undefined
+                              }
+                              onClick={() => {
+                                const to = order[order.indexOf(i) + dir];
+                                reorder(i, card.items[to].depth, to);
+                              }}
+                            >
+                              {dir < 0 ? <ChevronUp /> : <ChevronDown />}
+                            </button>
+                          ))}
+                          <button
+                            aria-label="Delete layer"
+                            onClick={() => remove(i)}
+                          >
+                            <Trash2 />
+                          </button>
+                        </div>
+                      ))}
+                  </div>
+                ))}
+              </>
+            )}
+
             {tab === "start" && (
               <>
+                <h4>Opening style</h4>
+                <div className="pills">
+                  {(["stage", "tunnel"] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      aria-pressed={(card.mode ?? "tunnel") === mode}
+                      onClick={() => update({ mode }, true)}
+                    >
+                      {mode === "stage" ? "Pop-up stage" : "Tunnel book"}
+                    </button>
+                  ))}
+                </div>
+                {card.mode === "stage" && (
+                  <>
+                    <h4>Scenery</h4>
+                    <div className="pills">
+                      {["None", "Snowy hills", "Party", "Rose garden"].map(
+                        (t, i) => (
+                          <button
+                            key={t}
+                            aria-pressed={(card.trim ?? 0) === i}
+                            onClick={() => update({ trim: i }, true)}
+                          >
+                            {t}
+                          </button>
+                        ),
+                      )}
+                    </div>
+                  </>
+                )}
                 <h4>Card shape</h4>
                 <div className="shapes">
                   {shapes.map((s, i) => (
@@ -885,7 +1116,7 @@ export default function Studio({
                       aria-pressed={occasion === o}
                       onClick={() => filter(o)}
                     >
-                      {o}
+                      {o === "Love" ? "Love letters" : o}
                     </button>
                   ))}
                 </div>
@@ -1065,30 +1296,36 @@ export default function Studio({
                     )}
                   </div>
                 )}
-                <h4>Paper layers</h4>
-                <p className="note">
-                  Your card opens into layers of paper, one behind the other.
-                  Choose the window cut into them.
-                </p>
-                <div className="windows">
-                  {windowShapes.map((w, i) => (
-                    <button
-                      key={w}
-                      aria-pressed={card.window === i}
-                      onClick={() => update({ window: i }, true)}
-                    >
-                      <i
-                        style={{
-                          background: card.paper,
-                          maskImage: i ? windowMask(i, 1, 14) : undefined,
-                          WebkitMaskImage: i ? windowMask(i, 1, 14) : undefined,
-                          opacity: i ? 1 : 0.25,
-                        }}
-                      />
-                      {w}
-                    </button>
-                  ))}
-                </div>
+                {card.mode !== "stage" && (
+                  <>
+                    <h4>Paper layers</h4>
+                    <p className="note">
+                      Your card opens into layers of paper, one behind the
+                      other. Choose the window cut into them.
+                    </p>
+                    <div className="windows">
+                      {windowShapes.map((w, i) => (
+                        <button
+                          key={w}
+                          aria-pressed={card.window === i}
+                          onClick={() => update({ window: i }, true)}
+                        >
+                          <i
+                            style={{
+                              background: card.paper,
+                              maskImage: i ? windowMask(i, 1, 14) : undefined,
+                              WebkitMaskImage: i
+                                ? windowMask(i, 1, 14)
+                                : undefined,
+                              opacity: i ? 1 : 0.25,
+                            }}
+                          />
+                          {w}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
                 <div className="wheels">
                   <ColorWheel
                     label="Paper & cover"
@@ -1161,13 +1398,27 @@ export default function Studio({
 
             {tab === "photos" && (
               <>
-                <h4>Frame for new photos</h4>
+                <input
+                  ref={picker}
+                  hidden
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    if (e.target.files?.length)
+                      void addPhotos(Array.from(e.target.files));
+                    e.target.value = "";
+                  }}
+                />
+                <h4>Pick a frame to insert a picture</h4>
                 <div className="frames">
                   {frames.map((f, i) => (
                     <button
                       key={f}
                       aria-pressed={frame === i}
-                      onClick={() => chooseFrame(i)}
+                      onClick={() => {
+                        chooseFrame(i);
+                        picker.current?.click();
+                      }}
                     >
                       <i className={"mini f" + i} />
                       {f}

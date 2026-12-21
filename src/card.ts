@@ -1,3 +1,4 @@
+import stampBases from "./stamps-v1.json";
 import LZ from "lz-string";
 import {
   isSticker,
@@ -34,6 +35,12 @@ export type Layer = {
 };
 export type Card = {
   v: 2;
+  trim?: number;
+  mode?: "stage" | "tunnel";
+  cover?: number;
+  coverFont?: number;
+  coverArt?: string;
+  coverColor?: string;
   shape: number;
   /** c = colour, g = gradient, t:<id> texture, p:<id> pattern, s:<id> scene, img = own picture */
   bg: string;
@@ -64,6 +71,7 @@ export const frames = [
   "Locket",
   "Film strip",
   "Stamp",
+  "Pavilion",
 ];
 export const fonts = [
   { name: "Storybook", css: "'Fraunces', Georgia, serif" },
@@ -514,6 +522,157 @@ export const templates: { name: string; occasion: string; card: Card }[] = [
   { name: "Blank postcard", occasion: "Blank", card: blank(1) },
   { name: "Blank square", occasion: "Blank", card: blank(2) },
 ];
+// New links use immutable card snapshots in stamps-v1.json.
+const editions: [
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+][] = [
+  [
+    "Midnight manor",
+    "Christmas",
+    "Castle",
+    "Fir",
+    "Deer",
+    "#16463f",
+    "#193753",
+    "Once upon a winter",
+    "May your windows glow and your table always have room for one more.",
+    "A snowy adventure awaits.",
+  ],
+  [
+    "Home for the holidays",
+    "Christmas",
+    "Dollhouse",
+    "Fir",
+    "Gift",
+    "#882d38",
+    "#354352",
+    "Home for Christmas",
+    "Here’s to the familiar sound of everyone arriving at once.",
+    "Save me the last cookie.",
+  ],
+  [
+    "Candlelight club",
+    "Birthday",
+    "Cake",
+    "Balloons",
+    "Parcel",
+    "#962f50",
+    "#fadcc5",
+    "Make a wish",
+    "Another year of you! I hope this one is full of tiny surprises and very large slices of cake.",
+    "The first slice is yours.",
+  ],
+  [
+    "A garden party",
+    "Birthday",
+    "Garden",
+    "Balloons",
+    "Cake",
+    "#206658",
+    "#ffebc6",
+    "Your birthday picnic",
+    "Meet me where the flowers grow. I’ll bring the cake, you bring a wish.",
+    "Picnic for two?",
+  ],
+  [
+    "Sealed with a kiss",
+    "Love",
+    "Valentine",
+    "Roses",
+    "Star",
+    "#932345",
+    "#f7deda",
+    "A letter for you",
+    "My favourite part of the day is the moment I get to tell you about it.",
+    "You crossed my mind again.",
+  ],
+  [
+    "Our secret garden",
+    "Love",
+    "Garden",
+    "Roses",
+    "Valentine",
+    "#634255",
+    "#f6e3d5",
+    "Meet me in bloom",
+    "If our memories were a garden, I’d spend every afternoon there.",
+    "Same time next spring?",
+  ],
+];
+for (const t of templates) {
+  if (t.occasion === "Blank") continue;
+  t.card.cover =
+    t.occasion === "Birthday"
+      ? 2
+      : t.occasion === "Love"
+        ? 3
+        : t.occasion === "Christmas"
+          ? 1
+          : 4;
+  t.card.items.push(
+    ...[13, 87].map((x, j) =>
+      layer("sticker", "dd:sparkles", x, j ? 84 : 16, 7, {
+        depth: 3,
+        tint: "#cf9d43",
+        angle: j ? 15 : -15,
+      }),
+    ),
+  );
+}
+const additions = editions.map(
+  (
+    [name, occasion, hero, left, right, paper, bgA, title, inside, secret],
+    i,
+  ) => {
+    const winter = i < 2;
+    const card: Card = {
+      ...base,
+      shape: 2,
+      mode: "stage",
+      trim: winter ? 1 : i < 4 ? 2 : 3,
+      cover: winter ? 1 : i < 4 ? 2 : 3,
+      bg: winter ? "p:stars" : i === 4 ? "p:hearts" : "g",
+      bgA,
+      bgB: winter ? "#526588" : "#fff9ee",
+      coverArt: "px:" + hero,
+      ink: winter ? "#ffe3a0" : paper,
+      paper,
+      weather: winter ? 1 : i < 4 ? 3 : 4,
+      window: 0,
+      table: winter ? 0 : 1,
+      title,
+      inside: "Dear you,\n\n" + inside + "\n\nWith love,\n",
+      items: [
+        layer("sticker", "px:" + hero, 51, 49, 57, { depth: 1 }),
+        layer("sticker", "px:" + left, 20, 55, 35, { depth: 2, angle: -6 }),
+        layer("sticker", "px:" + right, 78, 66, 29, { depth: 2, angle: 5 }),
+        layer("sticker", "px:Star", 14, 25, 9, { depth: 0 }),
+        layer("sticker", "px:Star", 83, 29, 7, { depth: 0 }),
+        layer(
+          "gift",
+          winter ? "berry" : i < 4 ? "dots" : "stripe",
+          44,
+          82,
+          17,
+          { secret, depth: 3 },
+        ),
+        text(title, 50, 9, 5.7, { font: 2, depth: 0 }),
+      ],
+    };
+    return { name, occasion, card };
+  },
+);
+templates.unshift(...additions);
+
 export const sample = templates.find(
   (t) => t.name === "Christmas theatre",
 )!.card;
@@ -571,12 +730,71 @@ export function shareable(card: Card): Card {
 export const hasLocalImages = (card: Card) =>
   card.bg === "img" ||
   card.items.some((i) => i.kind === "photo" || i.src.startsWith("data:"));
+// A stamp stores changed fields plus references to unchanged template pieces.
+const keys = [
+  "shape",
+  "bg",
+  "bgA",
+  "bgB",
+  "paper",
+  "window",
+  "title",
+  "inside",
+  "ink",
+  "table",
+  "weather",
+  "speed",
+  "mode",
+  "cover",
+  "coverFont",
+  "coverArt",
+  "coverColor",
+  "trim",
+] as const;
+function stamp(c: Card, base: Card, id: number) {
+  const patch = Object.fromEntries(
+    keys.flatMap((k, n) => (c[k] === base[k] ? [] : [[n, c[k] ?? null]])),
+  );
+  const originals = base.items.map((it) => JSON.stringify(it));
+  const delta = c.items.map((it) => {
+    const n = originals.indexOf(JSON.stringify(it));
+    return n < 0 ? it : n;
+  });
+  const same =
+    delta.length === originals.length && delta.every((v, n) => v === n);
+  const body =
+    Object.keys(patch).length || !same
+      ? LZ.compressToEncodedURIComponent(
+          JSON.stringify(same ? [patch] : [patch, delta]),
+        )
+      : "";
+  return id.toString(36) + (body ? "." + body : "");
+}
 export function link(card: Card) {
+  const c = shareable(card);
+  const options = stampBases.map((base, i) => stamp(c, base as Card, i));
   return (
     location.origin +
-    "/#open=" +
-    LZ.compressToEncodedURIComponent(JSON.stringify(shareable(card)))
+    "/#s=" +
+    options.reduce((a, b) => (a.length <= b.length ? a : b))
   );
+}
+function unpack(raw: string) {
+  const [id, data] = raw.split(".");
+  const card = structuredClone(stampBases[parseInt(id, 36)] as Card);
+  if (!data) return card;
+  const [patch, items] = JSON.parse(LZ.decompressFromEncodedURIComponent(data));
+  keys.forEach((k, i) => {
+    if (Object.hasOwn(patch, i)) {
+      if (patch[i] === null) delete card[k];
+      else Object.assign(card, { [k]: patch[i] });
+    }
+  });
+  if (items)
+    card.items = items.map((it: number | Layer) =>
+      typeof it === "number" ? card.items[it] : it,
+    );
+  return card;
 }
 
 const hex = (s: unknown) => typeof s === "string" && /^#[0-9a-f]{6}$/i.test(s);
@@ -595,6 +813,12 @@ const bgOk = (bg: string) => {
 function valid(c: Card) {
   return (
     c.v === 2 &&
+    [undefined, 0, 1, 2, 3].includes(c.trim) &&
+    [undefined, "stage", "tunnel"].includes(c.mode) &&
+    (c.cover === undefined || [0, 1, 2, 3, 4].includes(c.cover)) &&
+    (c.coverArt === undefined || isSticker(c.coverArt)) &&
+    (c.coverColor === undefined || hex(c.coverColor)) &&
+    fonts[c.coverFont ?? 0] &&
     shapes[c.shape] &&
     typeof c.bg === "string" &&
     bgOk(c.bg) &&
@@ -674,12 +898,15 @@ function upgrade(old: {
   };
 }
 export function readCard(): Card | false | null {
-  if (!location.hash.startsWith("#open=")) return null;
+  const compact = location.hash.startsWith("#s=");
+  if (!compact && !location.hash.startsWith("#open=")) return null;
   try {
     if (location.hash.length > 16000) return false;
-    let c = JSON.parse(
-      LZ.decompressFromEncodedURIComponent(location.hash.slice(6)),
-    );
+    let c = compact
+      ? unpack(location.hash.slice(3))
+      : JSON.parse(
+          LZ.decompressFromEncodedURIComponent(location.hash.slice(6)),
+        );
     if (c.v !== 2) c = upgrade(c);
     return valid(c) ? c : false;
   } catch {

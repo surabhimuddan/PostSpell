@@ -1,3 +1,4 @@
+import { Scenery } from "./Scenery";
 import { useRef } from "react";
 import {
   sticker,
@@ -88,7 +89,8 @@ export function Plane({
   return (
     <>
       {depth === 0 && <div className="backdrop" style={backdrop(card)} />}
-      {depth > 0 && card.window > 0 && (
+      <Scenery card={card} depth={depth} />
+      {depth > 0 && card.window > 0 && card.mode !== "stage" && (
         <div className="cutout">
           <div
             style={{

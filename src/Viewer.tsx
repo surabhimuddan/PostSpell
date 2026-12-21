@@ -1,9 +1,9 @@
+import { Cover } from "./Cover";
 import { useState, useRef, useLayoutEffect, useEffect } from "react";
 import gsap from "gsap";
 import { X, Gift, BookOpen, RotateCcw, Mail } from "lucide-react";
 import { tables, shapes, fonts, type Card } from "./card";
 import { Plane, Art } from "./Stage";
-import { grain } from "./art";
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -32,9 +32,16 @@ export default function Viewer({
   close?: () => void;
 }) {
   const ratio = shapes[card.shape].ratio;
-  const { wide, w } = useSize(ratio);
+  const stage = card.mode === "stage";
+  const size = useSize(ratio);
+  const wide = !stage && size.wide;
+  const w = stage
+    ? Math.min(innerWidth * 0.77, innerHeight * 0.51 * ratio)
+    : size.w;
+  const hinge = stage ? { rotationX: -90 } : { rotationY: -178 };
+
   const h = w / ratio;
-  const gap = w * 0.1;
+  const gap = stage ? (w / ratio) * 0.235 : w * 0.1;
   const root = useRef<HTMLDivElement>(null),
     book = useRef<HTMLDivElement>(null),
     tl = useRef<gsap.core.Timeline | null>(null);
@@ -70,14 +77,19 @@ export default function Viewer({
       });
       tl.current = t;
       if (calm()) {
-        t.set(".cover", { rotationY: -178, autoAlpha: wide ? 1 : 0 })
+        t.set(".cover", { ...hinge, autoAlpha: wide || stage ? 1 : 0 })
+          .set(".book", { y: stage ? -h * 0.21 : 0 })
           .set(".spread", { x: wide ? w / 2 : 0 })
           .set(spread, { g: gap, onUpdate: apply })
           .to(".weather", { opacity: 1, duration: 0.2 });
         return;
       }
-      t.to(".book", { rotationX: 4, y: 0, duration: 0.7 }, 0)
-        .to(".cover", { rotationY: -178, duration: 1.5 }, 0.15)
+      t.to(
+        ".book",
+        { rotationX: stage ? -19 : 4, y: stage ? -h * 0.21 : 0, duration: 0.7 },
+        0,
+      )
+        .to(".cover", { ...hinge, duration: 1.5 }, 0.15)
         .to(".spread", { x: wide ? w / 2 : 0, duration: 1.3 }, 0.25)
         .to(
           spread,
@@ -87,70 +99,96 @@ export default function Viewer({
         .from(
           ".plane .item",
           {
-            scale: 0.4,
+            rotationX: stage ? -88 : 0,
+            transformOrigin: "bottom",
+            scale: stage ? 1 : 0.4,
             opacity: 0,
             duration: 0.6,
-            stagger: 0.06,
+            stagger: { amount: 0.52 },
             ease: "back.out(2)",
           },
           1.15,
         )
         .to(".weather", { opacity: 1, duration: 1 }, 1.6);
-      if (!wide) t.to(".cover", { autoAlpha: 0, duration: 0.3 }, 1.4);
+      if (!wide && !stage) t.to(".cover", { autoAlpha: 0, duration: 0.3 }, 1.4);
       t.timeScale(card.speed);
     }, root);
+    if (state === "open") tl.current?.progress(1);
+    else if (state === "opening") tl.current?.play();
     return () => ctx.revert();
   }, [card, wide, w, gap]);
 
   function open() {
     setState("opening");
     tl.current?.play();
-    const DO = (
-      window as unknown as {
-        DeviceOrientationEvent?: { requestPermission?: () => Promise<string> };
-      }
-    ).DeviceOrientationEvent;
-    DO?.requestPermission?.().catch(() => {});
   }
   function fold() {
     read(false);
-    gsap.to(book.current, { rotationY: 0, rotationX: 4, duration: 0.4 });
+    gsap.to(book.current, {
+      rotationY: 0,
+      scale: 1,
+      duration: 0.4,
+      overwrite: "auto",
+    });
     setState("opening");
     tl.current?.reverse();
   }
-  // Tilt to peek behind the layers.
+  // Orbit the entire paper construction rather than shifting the illustration.
+  const orbit = useRef({ x: 0, y: 0, z: 1 });
+  function turn(x: number, y: number, z: number, animate = false) {
+    const target = book.current;
+    if (!target) return;
+    orbit.current = {
+      x: Math.min(52, Math.max(-62, x)),
+      y,
+      z: Math.max(0.5, Math.min(2.3, z)),
+    };
+    const pose = {
+      rotationX: orbit.current.x,
+      rotationY: y,
+      scale: orbit.current.z,
+    };
+    if (animate && !calm())
+      gsap.to(target, { ...pose, overwrite: "auto", duration: 0.36 });
+    else gsap.set(target, pose);
+  }
+  function reset() {
+    turn(stage ? -19 : 4, stage ? -13 : 0, 1, true);
+  }
   useEffect(() => {
-    if (state !== "open" || calm()) return;
-    const el = book.current!;
-    const idle = gsap.to(el, {
-      rotationY: -12,
-      duration: 2.6,
-      ease: "sine.inOut",
-      yoyo: true,
-      repeat: -1,
-    });
-    const ry = gsap.quickTo(el, "rotationY", { duration: 0.6 }),
-      rx = gsap.quickTo(el, "rotationX", { duration: 0.6 });
+    if (state !== "open") return;
+    reset();
+    const view = root.current!.querySelector<HTMLElement>(".viewport")!;
+    let point: { x: number; y: number; id: number } | undefined;
+    const down = (e: PointerEvent) => {
+      if ((e.target as HTMLElement).closest(".k-gift")) return;
+      view.setPointerCapture(e.pointerId);
+      gsap.killTweensOf(book.current, "rotationX,rotationY,scale");
+      point = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    };
     const move = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse" && !e.buttons) return;
-      idle.kill();
-      ry((e.clientX / innerWidth - 0.5) * 34);
-      rx(4 - (e.clientY / innerHeight - 0.5) * 18);
+      if (point?.id !== e.pointerId) return;
+      const { x, y, z } = orbit.current;
+      turn(
+        x - (e.clientY - point.y) * 0.34,
+        y + (e.clientX - point.x) * 0.48,
+        z,
+      );
+      point = { x: e.clientX, y: e.clientY, id: e.pointerId };
     };
-    const tilt = (e: DeviceOrientationEvent) => {
-      if (e.gamma == null || e.beta == null) return;
-      idle.kill();
-      ry(Math.max(-20, Math.min(20, e.gamma)));
-      rx(4 - Math.max(-10, Math.min(10, e.beta - 45)) * 0.6);
+    const end = () => {
+      point = undefined;
     };
-    addEventListener("pointermove", move);
-    addEventListener("deviceorientation", tilt);
+    view.onpointerdown = down;
+    view.onpointermove = move;
+    view.onlostpointercapture = end;
     return () => {
-      idle.kill();
-      removeEventListener("pointermove", move);
-      removeEventListener("deviceorientation", tilt);
+      view.onpointerdown =
+        view.onpointermove =
+        view.onlostpointercapture =
+          null;
     };
-  }, [state]);
+  }, [state, w, stage]);
 
   function unwrap(i: number, el: HTMLElement) {
     if (state !== "open") return;
@@ -199,11 +237,12 @@ export default function Viewer({
     );
   }
 
-  const coverTitle = card.title || "For you";
   return (
     <div
       ref={root}
-      className={"viewer " + state + (wide ? " wide" : "")}
+      className={
+        "viewer " + state + (wide ? " wide" : "") + (stage ? " popStage" : "")
+      }
       style={
         {
           background: tables[card.table][1],
@@ -224,7 +263,7 @@ export default function Viewer({
             <div className="tunnel">
               {[0, 1, 2, 3].map((d) => (
                 <div key={d} className="plane" data-d={d}>
-                  <Plane card={card} depth={d}>
+                  <Plane card={stage ? { ...card, window: 0 } : card} depth={d}>
                     {card.items.map((item, i) =>
                       item.depth !== d ? null : (
                         <div
@@ -261,6 +300,12 @@ export default function Viewer({
                             scale: item.flip ? "-1 1" : undefined,
                           }}
                         >
+                          {stage && d > 0 && item.kind !== "text" && (
+                            <span
+                              className="paperTab"
+                              style={{ height: 100 - item.y + "cqh" }}
+                            />
+                          )}
                           <Art item={item} card={card} />
                         </div>
                       ),
@@ -268,25 +313,21 @@ export default function Viewer({
                   </Plane>
                 </div>
               ))}
-              {[0, 1, 2].flatMap((k) =>
-                ["west", "east"].map((side) => (
-                  <div key={side + k} className={"wall " + side} data-k={k} />
-                )),
-              )}
+              {!stage &&
+                [0, 1, 2].flatMap((k) =>
+                  ["west", "east"].map((side) => (
+                    <div key={side + k} className={"wall " + side} data-k={k} />
+                  )),
+                )}
             </div>
             <div className="cover">
-              <button
-                className="front"
-                disabled={state !== "closed"}
-                onClick={open}
-                style={{ backgroundImage: grain }}
-              >
-                <span className="peep" />
-                <b>{coverTitle}</b>
-                <small>Tap to open</small>
-              </button>
+              <Cover card={card} open={open} disabled={state !== "closed"} />
               <div className="letter" style={{ fontFamily: fonts[1].css }}>
-                {card.inside}
+                {stage ? (
+                  <span className="bookplate">{card.title}</span>
+                ) : (
+                  card.inside
+                )}
               </div>
             </div>
           </div>
@@ -312,6 +353,53 @@ export default function Viewer({
           ))}
       </div>
       {state === "open" && (
+        <div className="orbitBar">
+          <button
+            aria-label="Rotate left"
+            onClick={() =>
+              turn(orbit.current.x, orbit.current.y - 30, orbit.current.z, true)
+            }
+          >
+            ↶
+          </button>
+          <button
+            aria-label="Zoom out"
+            onClick={() =>
+              turn(
+                orbit.current.x,
+                orbit.current.y,
+                orbit.current.z - 0.2,
+                true,
+              )
+            }
+          >
+            −
+          </button>
+          <button onClick={reset}>Reset view</button>
+          <button
+            aria-label="Zoom in"
+            onClick={() =>
+              turn(
+                orbit.current.x,
+                orbit.current.y,
+                orbit.current.z + 0.2,
+                true,
+              )
+            }
+          >
+            +
+          </button>
+          <button
+            aria-label="Rotate right"
+            onClick={() =>
+              turn(orbit.current.x, orbit.current.y + 30, orbit.current.z, true)
+            }
+          >
+            ↷
+          </button>
+        </div>
+      )}
+      {state === "open" && (
         <div className="tools">
           <button onClick={fold}>
             <RotateCcw /> Fold up
@@ -329,11 +417,11 @@ export default function Viewer({
               )}
             </span>
           )}
-          {!wide && (
+          {
             <button onClick={() => read(true)}>
               <BookOpen /> Letter
             </button>
-          )}
+          }
           {!close && (
             <a href="/" aria-label="Make your own card">
               <Mail /> <span className="lbl">Make your own</span>
@@ -345,8 +433,7 @@ export default function Viewer({
         gifts.length > found.length &&
         found.length === 0 && (
           <p className="nudge">
-            Presents are hidden in this card. Tilt or drag to peek behind
-            things.
+            Presents are hidden in this card. Drag to look behind things.
           </p>
         )}
       {letter && (

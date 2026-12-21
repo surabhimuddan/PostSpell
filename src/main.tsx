@@ -185,6 +185,7 @@ function Reveal({
 
 function App() {
   const [page, set] = useState(location.hash === "#studio" ? "studio" : "home");
+  const [category, filter] = useState("All");
   const [start, choose] = useState<Card>();
   function go(next: string, card?: Card) {
     choose(card);
@@ -247,8 +248,8 @@ function App() {
             into a whole scene.
           </h1>
           <p className="lede">
-            Layer paper, stickers and your own photos into a tiny tunnel-book.
-            Hide presents with secret notes. Send one link and watch it open.
+            Make a pop-up scene or a tunnel book with paper and stickers. Hide
+            presents with secret notes. Send one link and watch it open.
           </p>
           <div className="actions">
             <button className="berry big" onClick={() => go("studio")}>
@@ -276,14 +277,13 @@ function App() {
             Not two flaps. <em>A whole world.</em>
           </h2>
           <p>
-            Every PostSpell card is a tunnel book: four sheets of paper, one
-            behind the other, joined by little accordion folds. When your friend
-            opens it, the cover swings back and the layers spring apart so the
-            scene stands up in depth.
+            Open a pop-up stage and watch the scenery stand up. Or choose a
+            tunnel book and peek through four layers of paper joined by
+            accordion folds.
           </p>
           <p>
             Put the moon on the back wall, the trees in the middle and the fox
-            right at the front. Tilting the phone lets them peek around the
+            right at the front. Drag to rotate the card and look between the
             layers.
           </p>
         </Reveal>
@@ -334,9 +334,31 @@ function App() {
             piece can be moved, recoloured or swapped.
           </p>
         </Reveal>
+        <div className="pills editions">
+          {[
+            "All",
+            "Christmas",
+            "Birthday",
+            "Love",
+            "New Year",
+            "Thank you",
+          ].map((o) => (
+            <button
+              key={o}
+              aria-pressed={category === o}
+              onClick={() => filter(o)}
+            >
+              {o === "Love" ? "Love letters" : o}
+            </button>
+          ))}
+        </div>
         <div className="shelf">
           {templates
-            .filter((t) => t.occasion !== "Blank")
+            .filter(
+              (t) =>
+                t.occasion !== "Blank" &&
+                (category === "All" || t.occasion === category),
+            )
             .map((t, i) => (
               <button
                 key={t.name}

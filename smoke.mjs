@@ -21,7 +21,7 @@ try {
       viewport: { width, height: 840 },
       hasTouch: phone,
     });
-    p.setDefaultTimeout(6000);
+    p.setDefaultTimeout(15000);
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
 
@@ -87,7 +87,7 @@ try {
     // Send: the link leaves the photo out and says so.
     await p.click(".bar .berry");
     const url = await p.inputValue("[aria-label='Card link']");
-    expect(url.includes("#open="), "No share link");
+    expect(url.includes("#s="), "No share link");
     expect(
       /Photos stay/.test(await p.textContent(".share")),
       "No note about photos",

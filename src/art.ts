@@ -183,7 +183,7 @@ const scrapbook: Record<string, [string, (t: string) => string]> = {
 };
 
 /* ───────── Classic paper cutouts (original PNG art) ───────── */
-const classic = ["Fir", "Moon", "Gift", "Snowman", "Star", "Deer"];
+const classic = ["Castle","Dollhouse","Pavilion","Garden","Cake","Balloons","Parcel","Roses","Valentine","Fir", "Moon", "Gift", "Snowman", "Star", "Deer"];
 
 export const stickerSets = [
   {
@@ -309,7 +309,7 @@ const noise = (freq: string, slope: number, octaves = 3, extra = "") =>
       `<filter id="n"><feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="${octaves}" stitchTiles="stitch"/><feColorMatrix type="matrix" values="0 0 0 0 0.2 0 0 0 0 0.14 0 0 0 0 0.08 0 0 0 ${slope} -${slope / 2.6}"/></filter><rect width="240" height="240" filter="url(#n)"/>${extra}`,
     ),
   )}")`;
-export const grain = noise("0.85", 0.9);
+export const grain = noise("0.85", 0.38);
 export const textures = [
   { id: "cardstock", name: "Cardstock", base: "#f6eedf", image: grain },
   {
