@@ -256,7 +256,7 @@ function App() {
               Start making <ArrowRight />
             </button>
             <button className="paperBtn big" onClick={() => go("demo")}>
-              <Play /> Open the Christmas sample
+              <Play /> Open the 3D castle
             </button>
           </div>
         </div>
@@ -379,7 +379,16 @@ function App() {
                     } as React.CSSProperties
                   }
                 >
-                  <Stage card={t.card} />
+                  {t.card.structure !== undefined ? (
+                    <img
+                      className="modelThumb"
+                      src={"/structure-" + t.card.structure + ".jpg"}
+                      alt=""
+                      loading="lazy"
+                    />
+                  ) : (
+                    <Stage card={t.card} />
+                  )}
                 </span>
                 <b>{t.name}</b>
                 <small>{t.occasion}</small>

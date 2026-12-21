@@ -1,0 +1,114 @@
+.paperWorld {
+  position: relative;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  background-size: cover !important;
+  background-position: center !important;
+  isolation: isolate;
+  color: #42271e;
+}
+.paperWorld:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, #fff1d411 35%, #2c11084d);
+  pointer-events: none;
+}
+.worldCanvas {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+}
+.worldCanvas:active {
+  cursor: grabbing;
+}
+.paperWorld button,
+.paperWorld a {
+  cursor: pointer;
+}
+.paperWorld .exit,
+.paperWorld .orbitBar {
+  top: 16px;
+  line-height: 1.2;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.paperWorld .orbitBar {
+  right: 16px;
+  left: auto;
+  translate: 0;
+}
+.paperWorld svg {
+  height: 17px;
+  width: 17px;
+}
+.openBook,
+.bookTools {
+  position: absolute;
+  bottom: max(3.2vh, 16px);
+  left: 50%;
+  translate: -50% 0;
+  font: 600 14px "DM Sans";
+  text-align: center;
+  white-space: nowrap;
+}
+.openBook,
+.bookTools > div {
+  background: #fff7e6;
+  border: 1px solid #dfc49e;
+  border-radius: 32px;
+  box-shadow: 0 8px 20px #27170f36;
+  padding: 13px 23px;
+}
+.openBook b {
+  display: block;
+  font: italic 16px Fraunces;
+  max-width: 75vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bookTools > div,
+.bookTools button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.bookTools small {
+  background: #321d12bd;
+  color: #fff7e8;
+  display: inline-block;
+  border-radius: 20px;
+  padding: 5px 14px;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.bookTools input {
+  width: min(30vw, 250px);
+  padding: 0;
+  accent-color: #9e2a35;
+  cursor: ew-resize;
+}
+.bookTools button:hover,
+.openBook:hover {
+  color: #9e2a35;
+}
+@media (max-width: 550px) {
+  .bookTools > div {
+    padding: 11px 14px;
+  }
+  .paperWorld .exit {
+    left: 7px;
+    padding: 10px;
+  }
+  .paperWorld .orbitBar {
+    right: 7px;
+  }
+  .paperWorld .orbitBar button {
+    padding: 6px;
+  }
+}

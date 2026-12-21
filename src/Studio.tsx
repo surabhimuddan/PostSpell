@@ -1,3 +1,5 @@
+import { lazy, Suspense } from "react";
+const MiniBook = lazy(() => import("./PopBook"));
 import { Cover, covers, emblems } from "./Cover";
 import { BookOpen, Layers } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
@@ -556,12 +558,18 @@ export default function Studio({
           }}
         >
           <div
-            className="fit"
+            className={
+              card.mode === "stage" && tab === "start" ? "fit liveBook" : "fit"
+            }
             style={
               { "--ratio": shapes[card.shape].ratio } as React.CSSProperties
             }
           >
-            {tab === "cover" ? (
+            {card.mode === "stage" && tab === "start" ? (
+              <Suspense fallback={<p>Opening your book…</p>}>
+                <MiniBook card={card} embedded />
+              </Suspense>
+            ) : tab === "cover" ? (
               <div
                 className="coverDemo card"
                 style={{ aspectRatio: shapes[card.shape].ratio }}
@@ -686,9 +694,11 @@ export default function Studio({
             </div>
           ) : (
             <p className="hint">
-              {tab === "cover"
-                ? "Tap the cover to preview"
-                : "Drag to move · corner dot resizes · top dot turns"}
+              {tab === "start" && card.mode === "stage"
+                ? "Drag to rotate · Preview to unfold"
+                : tab === "cover"
+                  ? "Tap the cover to preview"
+                  : "Drag to move · corner dot resizes · top dot turns"}
             </p>
           )}
         </section>
@@ -1063,28 +1073,42 @@ export default function Studio({
                     <button
                       key={mode}
                       aria-pressed={(card.mode ?? "tunnel") === mode}
-                      onClick={() => update({ mode }, true)}
+                      onClick={() =>
+                        update({ mode, structure: card.structure ?? 0 }, true)
+                      }
                     >
-                      {mode === "stage" ? "Pop-up stage" : "Tunnel book"}
+                      {mode === "stage" ? "3D pop-up book" : "Tunnel book"}
                     </button>
                   ))}
                 </div>
                 {card.mode === "stage" && (
                   <>
-                    <h4>Scenery</h4>
+                    <h4>Paper structure</h4>
                     <div className="pills">
-                      {["None", "Snowy hills", "Party", "Rose garden"].map(
-                        (t, i) => (
-                          <button
-                            key={t}
-                            aria-pressed={(card.trim ?? 0) === i}
-                            onClick={() => update({ trim: i }, true)}
-                          >
-                            {t}
-                          </button>
-                        ),
-                      )}
+                      {[
+                        "Winter castle",
+                        "Christmas house",
+                        "Birthday cake",
+                        "Lantern garden",
+                        "Love theatre",
+                        "Rose pavilion",
+                      ].map((name, i) => (
+                        <button
+                          key={name}
+                          aria-pressed={(card.structure ?? 0) === i}
+                          onClick={() => update({ structure: i }, true)}
+                        >
+                          {name}
+                        </button>
+                      ))}
                     </div>
+                    <button className="chip" onClick={() => play(true)}>
+                      Open 3D book
+                    </button>
+                    <p className="note">
+                      Use Stickers, Photos or Presents to place extras. Return
+                      here to see how they stand on the pages.
+                    </p>
                   </>
                 )}
                 <h4>Card shape</h4>
@@ -1150,7 +1174,16 @@ export default function Studio({
                             } as React.CSSProperties
                           }
                         >
-                          <Stage card={t.card} />
+                          {t.card.structure !== undefined ? (
+                            <img
+                              className="modelThumb"
+                              src={"/structure-" + t.card.structure + ".jpg"}
+                              alt=""
+                              loading="lazy"
+                            />
+                          ) : (
+                            <Stage card={t.card} />
+                          )}
                         </span>
                         <b>{t.name}</b>
                         <small>{t.occasion}</small>

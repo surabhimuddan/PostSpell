@@ -10,7 +10,20 @@ Make a pop-up stage or a paper tunnel book, hide presents with secret notes insi
 
 Choose Christmas, Birthday or Love letters on the template shelf. Open Cover to choose the illustration, paper, type and inscription. Layers lists pieces from front to back. Reorder by dragging or with the up and down buttons.
 
-![Birthday pop-up stage](docs/birthday.jpg)
+![Winter castle](public/structure-0.jpg)
+
+## The folding book
+
+Choose **3D pop-up book** in Start and select a structure. Drag the open book to inspect it. Preview starts with the cover closed. The slider controls the fold, and the wheel or a two-finger pinch adjusts zoom. Tap a wrapped gift for a note. These scenes need WebGL 2.
+
+- `src/PopBook.tsx` manages rendering, orbit controls, raycasting and the reversible GSAP timeline.
+- `src/book.ts` attaches the moving models to the two sheets and positions decorations.
+- `src/buildings.ts` constructs towers, rooms, staircases, trees, bridges and cake tiers.
+- `src/paper.ts` builds the geometry and batches details that move together.
+
+The folding motion is art-directed. Meshes pivot and change scale as the covers separate. The scene is not a printable paper mechanism. The flat decorating tools place extra pieces. Individual architectural parts belong to their selected design.
+
+After building, run `node fold-test.mjs` to check the halfway position, letter, folding and reopening with reduced motion.
 
 ## What you can make
 

@@ -1,0 +1,344 @@
+import { useEffect, useRef, useState } from "react";
+import * as T from "three";
+import gsap from "gsap";
+import { tables, type Card } from "./card";
+import { construct } from "./book";
+import { X, RotateCcw, Mail, Minus, Plus, BookOpen } from "lucide-react";
+import "./popup.css";
+
+export default function PopBook({
+  card,
+  close,
+  embedded = false,
+}: {
+  card: Card;
+  close?: () => void;
+  embedded?: boolean;
+}) {
+  const host = useRef<HTMLDivElement>(null);
+  const controls = useRef({
+    play: (_to: number) => {},
+    seek: (_v: number) => {},
+    orbit: (_angle: number, _zoom: number) => {},
+    reset: () => {},
+  });
+  const [progress, set] = useState(0),
+    [note, read] = useState(""),
+    [failed, fail] = useState(false);
+  useEffect(() => {
+    const el = host.current!;
+    fail(false);
+    let renderer: T.WebGLRenderer;
+    try {
+      renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+    } catch {
+      fail(true);
+      return;
+    }
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.type = T.PCFShadowMap;
+    el.appendChild(renderer.domElement);
+    const scene = new T.Scene();
+    const camera = new T.OrthographicCamera(-7, 7, 5, -5, 0.1, 100);
+    scene.add(new T.HemisphereLight(0xfff6ef, 0xe1bec1, 1.91));
+    const sun = new T.DirectionalLight(0xffebca, 2.05);
+    sun.position.set(-5, 11, 6);
+    sun.castShadow = true;
+    Object.assign(sun.shadow.camera, {
+      left: -8,
+      right: 8,
+      top: 8,
+      bottom: -8,
+      near: 0.1,
+      far: 38,
+    });
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.normalBias = 0.013;
+    sun.shadow.bias = -0.00025;
+    scene.add(sun);
+    const ground = new T.Mesh(
+      new T.PlaneGeometry(70, 70),
+      new T.ShadowMaterial({ opacity: 0.29 }),
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+    const pose = { v: embedded ? 1 : 0 };
+    let disposed = false,
+      frame = 0,
+      yaw = 0,
+      pitch = 0,
+      zoom = 1;
+    function draw() {
+      frame = 0;
+      if (disposed) return;
+      const aspect = el.clientWidth / Math.max(1, el.clientHeight);
+      const t = Math.min(1, pose.v * 1.45),
+        a = 0.14 + t * 0.26 + yaw,
+        b = Math.max(0.12, Math.min(1.54, 1.05 - 0.55 * t + pitch));
+      const half = Math.max(4.8 + 0.5 * t, (3.7 + 2.61 * t) / aspect) / zoom;
+      camera.left = -half * aspect;
+      camera.right = half * aspect;
+      camera.top = half;
+      camera.bottom = -half;
+      camera.updateProjectionMatrix();
+      const y = 0.25 + 1.17 * t;
+      camera.position.set(
+        21 * Math.sin(a) * Math.cos(b),
+        y + 21 * Math.sin(b),
+        21 * Math.cos(a) * Math.cos(b),
+      );
+      camera.lookAt(0, y, 0);
+      renderer.render(scene, camera);
+    }
+    function refresh() {
+      if (!frame && !disposed) frame = requestAnimationFrame(draw);
+    }
+    const book = construct(scene, card, refresh);
+    function update() {
+      book.pose(pose.v);
+      renderer.shadowMap.needsUpdate = true;
+      set(pose.v);
+      refresh();
+    }
+    function seek(v: number) {
+      gsap.killTweensOf(pose);
+      pose.v = v;
+      update();
+    }
+    function play(v: number) {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches)
+        return seek(v);
+      gsap.to(pose, {
+        overwrite: true,
+        v,
+        duration: (Math.abs(pose.v - v) * 3.65) / card.speed,
+        ease: "power1.inOut",
+        onUpdate: update,
+      });
+    }
+    function orbit(angle: number, delta: number) {
+      yaw += angle;
+      zoom = T.MathUtils.clamp(zoom + delta, 0.58, 2.6);
+      refresh();
+    }
+    controls.current = {
+      play,
+      seek,
+      orbit,
+      reset() {
+        yaw = pitch = 0;
+        zoom = 1;
+        refresh();
+      },
+    };
+    const resize = new ResizeObserver(() => {
+      renderer.setSize(el.clientWidth, el.clientHeight);
+      refresh();
+    });
+    resize.observe(el);
+    let drag: { x: number; y: number; distance: number } | null = null;
+    const pointers = new Map<number, T.Vector2>();
+    const distance = () => {
+      const [a, b] = [...pointers.values()];
+      return a.distanceTo(b);
+    };
+    el.onpointerdown = (e) => {
+      el.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, new T.Vector2(e.clientX, e.clientY));
+      drag = {
+        x: e.clientX,
+        y: e.clientY,
+        distance: pointers.size > 1 ? 10 : 0,
+      };
+    };
+    el.onpointermove = (e) => {
+      if (!drag || !pointers.has(e.pointerId)) return;
+      if (pointers.size > 1) {
+        const before = distance();
+        pointers.get(e.pointerId)!.set(e.clientX, e.clientY);
+        orbit(0, (distance() - before) * 0.006);
+        return;
+      }
+      pointers.get(e.pointerId)!.set(e.clientX, e.clientY);
+      const dx = e.clientX - drag.x,
+        dy = e.clientY - drag.y;
+      yaw -= dx * 0.009;
+      pitch = T.MathUtils.clamp(pitch + dy * 0.007, -0.4, 1);
+      drag = {
+        x: e.clientX,
+        y: e.clientY,
+        distance: drag.distance + Math.abs(dx) + Math.abs(dy),
+      };
+      refresh();
+    };
+    el.onpointerup = (e) => {
+      pointers.delete(e.pointerId);
+      if (drag && drag.distance < 6) {
+        if (pose.v === 0) play(1);
+        else {
+          const rect = el.getBoundingClientRect(),
+            ray = new T.Raycaster();
+          ray.setFromCamera(
+            new T.Vector2(
+              ((e.clientX - rect.left) / rect.width) * 2 - 1,
+              1 - ((e.clientY - rect.top) / rect.height) * 2,
+            ),
+            camera,
+          );
+          for (const gift of book.gifts)
+            if (ray.intersectObject(gift, true).length) {
+              read(gift.userData.note);
+              break;
+            }
+        }
+      }
+      drag = null;
+    };
+    el.onpointercancel = () => {
+      drag = null;
+      pointers.clear();
+    };
+    if (!embedded)
+      el.onwheel = (e) => {
+        e.preventDefault();
+        orbit(0, -e.deltaY * 0.001);
+      };
+    update();
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(frame);
+      gsap.killTweensOf(pose);
+      resize.disconnect();
+      el.onpointercancel =
+        el.onpointerdown =
+        el.onpointermove =
+        el.onpointerup =
+        el.onwheel =
+          null;
+      scene.traverse((o) => {
+        if (o instanceof T.Mesh) {
+          o.geometry.dispose();
+          o.material.map?.dispose();
+          o.material.dispose();
+        }
+      });
+      sun.shadow.dispose();
+      renderer.dispose();
+      renderer.domElement.remove();
+    };
+  }, [card, embedded]);
+  return (
+    <div className="paperWorld" style={{ background: tables[card.table][1] }}>
+      <div ref={host} className="worldCanvas" />
+      {!embedded &&
+        (close ? (
+          <button className="exit" onClick={close}>
+            <X /> Back to editing
+          </button>
+        ) : (
+          <a className="exit" href="/">
+            <Mail /> Make yours
+          </a>
+        ))}
+      {!embedded && card.weather !== 0 && progress === 1 && (
+        <div className={"weather w" + card.weather}>
+          {Array.from({ length: 23 }, (_, i) => (
+            <span
+              key={i}
+              style={{
+                left: ((i * 71) % 100) + "%",
+                animationDuration: 8 + (i % 6) + "s",
+                animationDelay: -i * 0.8 + "s",
+                background:
+                  card.weather === 3
+                    ? ["#cc4547", "#f2bd51", "#7eab88"][i % 3]
+                    : undefined,
+              }}
+            >
+              {card.weather === 4 ? "♥" : ""}
+            </span>
+          ))}
+        </div>
+      )}
+      {failed ? (
+        <div className="overlay">
+          <article className="slip">
+            This book needs WebGL 2. Try a browser with hardware acceleration
+            enabled.<a href="/">Home</a>
+          </article>
+        </div>
+      ) : embedded ? null : (
+        <>
+          {progress === 0 ? (
+            <button
+              className="openBook front"
+              aria-label="Open card"
+              onClick={() => controls.current.play(1)}
+            >
+              <b>{card.title}</b>Open the book ✦
+            </button>
+          ) : (
+            <>
+              <div className="orbitBar">
+                <button
+                  aria-label="Zoom out"
+                  onClick={() => controls.current.orbit(0, -0.2)}
+                >
+                  <Minus />
+                </button>
+                <button onClick={() => controls.current.reset()}>
+                  Reset view
+                </button>
+                <button
+                  aria-label="Zoom in"
+                  onClick={() => controls.current.orbit(0, 0.2)}
+                >
+                  <Plus />
+                </button>
+              </div>
+              <div className="bookTools">
+                <small>Drag to look around · scroll or pinch to zoom</small>
+                <div>
+                  <button
+                    onClick={() =>
+                      controls.current.play(progress === 1 ? 0 : 1)
+                    }
+                  >
+                    <RotateCcw />
+                    {progress === 1 ? "Fold up" : "Open"}
+                  </button>
+                  <input
+                    aria-label="Unfold book"
+                    type="range"
+                    min="0"
+                    max="1000"
+                    value={Math.round(progress * 1000)}
+                    onChange={(e) =>
+                      controls.current.seek(+e.target.value / 1000)
+                    }
+                  />
+                  <button onClick={() => read(card.inside || card.title)}>
+                    <BookOpen /> Letter
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </>
+      )}
+      {note && (
+        <div className="overlay" onClick={() => read("")}>
+          <div className="slip letterNote">
+            <button aria-label="Close letter">
+              <X />
+            </button>
+            {note}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

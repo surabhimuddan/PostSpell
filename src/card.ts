@@ -36,6 +36,7 @@ export type Layer = {
 export type Card = {
   v: 2;
   trim?: number;
+  structure?: number;
   mode?: "stage" | "tunnel";
   cover?: number;
   coverFont?: number;
@@ -638,6 +639,7 @@ const additions = editions.map(
       ...base,
       shape: 2,
       mode: "stage",
+      structure: i,
       trim: winter ? 1 : i < 4 ? 2 : 3,
       cover: winter ? 1 : i < 4 ? 2 : 3,
       bg: winter ? "p:stars" : i === 4 ? "p:hearts" : "g",
@@ -652,20 +654,14 @@ const additions = editions.map(
       title,
       inside: "Dear you,\n\n" + inside + "\n\nWith love,\n",
       items: [
-        layer("sticker", "px:" + hero, 51, 49, 57, { depth: 1 }),
-        layer("sticker", "px:" + left, 20, 55, 35, { depth: 2, angle: -6 }),
-        layer("sticker", "px:" + right, 78, 66, 29, { depth: 2, angle: 5 }),
-        layer("sticker", "px:Star", 14, 25, 9, { depth: 0 }),
-        layer("sticker", "px:Star", 83, 29, 7, { depth: 0 }),
         layer(
           "gift",
           winter ? "berry" : i < 4 ? "dots" : "stripe",
-          44,
-          82,
+          25,
+          80,
           17,
           { secret, depth: 3 },
         ),
-        text(title, 50, 9, 5.7, { font: 2, depth: 0 }),
       ],
     };
     return { name, occasion, card };
@@ -673,9 +669,7 @@ const additions = editions.map(
 );
 templates.unshift(...additions);
 
-export const sample = templates.find(
-  (t) => t.name === "Christmas theatre",
-)!.card;
+export const sample = templates[0].card;
 
 /* ───────── Backdrop CSS ───────── */
 export function backdrop(
@@ -750,6 +744,7 @@ const keys = [
   "coverArt",
   "coverColor",
   "trim",
+  "structure",
 ] as const;
 function stamp(c: Card, base: Card, id: number) {
   const patch = Object.fromEntries(
@@ -813,6 +808,7 @@ const bgOk = (bg: string) => {
 function valid(c: Card) {
   return (
     c.v === 2 &&
+    (c.structure === undefined || [0, 1, 2, 3, 4, 5].includes(c.structure)) &&
     [undefined, 0, 1, 2, 3].includes(c.trim) &&
     [undefined, "stage", "tunnel"].includes(c.mode) &&
     (c.cover === undefined || [0, 1, 2, 3, 4].includes(c.cover)) &&

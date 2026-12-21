@@ -30,6 +30,8 @@ try {
     await p.locator('.sheet input[maxlength="40"]').fill("For Ren");
     await button("Stargazer");
     await p.screenshot({ path: "cover-ed" + width + ".local.jpg" });
+    await tab("Stickers");
+    await p.locator(".tray button").nth(4).click();
     await tab("Layers");
     await p
       .locator('.stackRow button[aria-label="Bring forward"]:enabled')
@@ -48,10 +50,11 @@ try {
     await q
       .getByText("For Ren", { exact: true })
       .first()
-      .waitFor({ timeout: 6500 });
-    await q.click(".front", { timeout: 5500 });
-    await q.waitForSelector(".orbitBar", { timeout: 8000 });
+      .waitFor({ timeout: 22000 });
+    await q.click(".front", { timeout: 18000 });
+    await q.waitForSelector(".orbitBar", { timeout: 22000 });
     await q.waitForTimeout(650);
+    await q.locator(".bookTools input").press("End");
     await q.screenshot({ path: "scene" + width + ".local.jpg" });
     await q.mouse.move(width / 2, 400);
     await q.mouse.down();

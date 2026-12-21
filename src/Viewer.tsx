@@ -1,3 +1,5 @@
+import { lazy, Suspense } from "react";
+const PopBook = lazy(() => import("./PopBook"));
 import { Cover } from "./Cover";
 import { useState, useRef, useLayoutEffect, useEffect } from "react";
 import gsap from "gsap";
@@ -31,17 +33,22 @@ export default function Viewer({
   card: Card;
   close?: () => void;
 }) {
+  if (card.mode === "stage")
+    return (
+      <Suspense
+        fallback={<div className="lost">Preparing your paper book…</div>}
+      >
+        <PopBook card={card} close={close} />
+      </Suspense>
+    );
+  return <TunnelViewer card={card} close={close} />;
+}
+function TunnelViewer({ card, close }: { card: Card; close?: () => void }) {
   const ratio = shapes[card.shape].ratio;
-  const stage = card.mode === "stage";
-  const size = useSize(ratio);
-  const wide = !stage && size.wide;
-  const w = stage
-    ? Math.min(innerWidth * 0.77, innerHeight * 0.51 * ratio)
-    : size.w;
-  const hinge = stage ? { rotationX: -90 } : { rotationY: -178 };
-
-  const h = w / ratio;
-  const gap = stage ? (w / ratio) * 0.235 : w * 0.1;
+  const { w, wide } = useSize(ratio);
+  const hinge = { rotationY: -178 };
+  const h = w / ratio,
+    gap = w * 0.1;
   const root = useRef<HTMLDivElement>(null),
     book = useRef<HTMLDivElement>(null),
     tl = useRef<gsap.core.Timeline | null>(null);
@@ -77,18 +84,14 @@ export default function Viewer({
       });
       tl.current = t;
       if (calm()) {
-        t.set(".cover", { ...hinge, autoAlpha: wide || stage ? 1 : 0 })
-          .set(".book", { y: stage ? -h * 0.21 : 0 })
+        t.set(".cover", { ...hinge, autoAlpha: wide ? 1 : 0 })
+          .set(".book", { y: 0 })
           .set(".spread", { x: wide ? w / 2 : 0 })
           .set(spread, { g: gap, onUpdate: apply })
           .to(".weather", { opacity: 1, duration: 0.2 });
         return;
       }
-      t.to(
-        ".book",
-        { rotationX: stage ? -19 : 4, y: stage ? -h * 0.21 : 0, duration: 0.7 },
-        0,
-      )
+      t.to(".book", { rotationX: 4, y: 0, duration: 0.7 }, 0)
         .to(".cover", { ...hinge, duration: 1.5 }, 0.15)
         .to(".spread", { x: wide ? w / 2 : 0, duration: 1.3 }, 0.25)
         .to(
@@ -99,9 +102,9 @@ export default function Viewer({
         .from(
           ".plane .item",
           {
-            rotationX: stage ? -88 : 0,
+            rotationX: 0,
             transformOrigin: "bottom",
-            scale: stage ? 1 : 0.4,
+            scale: 0.4,
             opacity: 0,
             duration: 0.6,
             stagger: { amount: 0.52 },
@@ -110,7 +113,7 @@ export default function Viewer({
           1.15,
         )
         .to(".weather", { opacity: 1, duration: 1 }, 1.6);
-      if (!wide && !stage) t.to(".cover", { autoAlpha: 0, duration: 0.3 }, 1.4);
+      if (!wide) t.to(".cover", { autoAlpha: 0, duration: 0.3 }, 1.4);
       t.timeScale(card.speed);
     }, root);
     if (state === "open") tl.current?.progress(1);
@@ -153,7 +156,7 @@ export default function Viewer({
     else gsap.set(target, pose);
   }
   function reset() {
-    turn(stage ? -19 : 4, stage ? -13 : 0, 1, true);
+    turn(4, 0, 1, true);
   }
   useEffect(() => {
     if (state !== "open") return;
@@ -188,7 +191,7 @@ export default function Viewer({
         view.onlostpointercapture =
           null;
     };
-  }, [state, w, stage]);
+  }, [state, w]);
 
   function unwrap(i: number, el: HTMLElement) {
     if (state !== "open") return;
@@ -240,9 +243,7 @@ export default function Viewer({
   return (
     <div
       ref={root}
-      className={
-        "viewer " + state + (wide ? " wide" : "") + (stage ? " popStage" : "")
-      }
+      className={"viewer " + state + (wide ? " wide" : "")}
       style={
         {
           background: tables[card.table][1],
@@ -263,7 +264,7 @@ export default function Viewer({
             <div className="tunnel">
               {[0, 1, 2, 3].map((d) => (
                 <div key={d} className="plane" data-d={d}>
-                  <Plane card={stage ? { ...card, window: 0 } : card} depth={d}>
+                  <Plane card={card} depth={d}>
                     {card.items.map((item, i) =>
                       item.depth !== d ? null : (
                         <div
@@ -300,12 +301,6 @@ export default function Viewer({
                             scale: item.flip ? "-1 1" : undefined,
                           }}
                         >
-                          {stage && d > 0 && item.kind !== "text" && (
-                            <span
-                              className="paperTab"
-                              style={{ height: 100 - item.y + "cqh" }}
-                            />
-                          )}
                           <Art item={item} card={card} />
                         </div>
                       ),
@@ -313,21 +308,16 @@ export default function Viewer({
                   </Plane>
                 </div>
               ))}
-              {!stage &&
-                [0, 1, 2].flatMap((k) =>
-                  ["west", "east"].map((side) => (
-                    <div key={side + k} className={"wall " + side} data-k={k} />
-                  )),
-                )}
+              {[0, 1, 2].flatMap((k) =>
+                ["west", "east"].map((side) => (
+                  <div key={side + k} className={"wall " + side} data-k={k} />
+                )),
+              )}
             </div>
             <div className="cover">
               <Cover card={card} open={open} disabled={state !== "closed"} />
               <div className="letter" style={{ fontFamily: fonts[1].css }}>
-                {stage ? (
-                  <span className="bookplate">{card.title}</span>
-                ) : (
-                  card.inside
-                )}
+                {card.inside}
               </div>
             </div>
           </div>

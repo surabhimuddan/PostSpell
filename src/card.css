@@ -901,3 +901,25 @@
     font-size: 9px;
   }
 }
+.modelThumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.canvas .fit.liveBook {
+  width: 100%;
+  height: 100%;
+}
+.canvas .fit.liveBook .paperWorld {
+  height: 100%;
+  width: 100%;
+}
+.liveBook + .hint {
+  pointer-events: none;
+}
+@media (max-width: 720px) {
+  .liveBook + .hint {
+    display: none;
+  }
+}
